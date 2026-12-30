@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="theme-color" content="#1c120a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Krone und Korn">
+<title>Krone und Korn</title>
+<meta name="description" content="Rundenbasiertes Aufbauspiel: Vom Gutshof zum Kaiserthron.">
+<link rel="stylesheet" href="b/schrift.css">
+<style>
+:root{--deep:#17505c;--deep2:#0f3c46;--ink:#14323a;--soft:#54707a;--line:#d5e0e1;--red:#d23b26;--gold:#f2b632;--ok:#2c7d4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);color-scheme:light;font:17px/1.45 "Alegreya Sans","Segoe UI",sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Grenze Gotisch","Old English Text MT",serif;font-weight:700;line-height:1.05;margin:0}
+p{margin:0}button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 14px;background:#e4eced;font-weight:700}
+button:hover{background:#d5e1e3}button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--red);color:#fff}button.go:hover{background:#b83120}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){html:not(.beweg) *,html:not(.beweg) *::before,html:not(.beweg) *::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 400px;grid-template-areas:"hud panel" "map panel"}
+#hud{grid-area:hud;color:#fff;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;background:var(--deep2)}
+#who{display:flex;gap:10px;align-items:center;margin-right:auto}#who h1{font-size:28px}#who small{display:block;font-size:15px;color:#bcd6da}
+#shield{flex:none}#who h1{overflow-wrap:anywhere}
+#res{display:flex;gap:18px}#res div{line-height:1.15}#res b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}#res span{font-size:14px;color:#bcd6da}
+#map{grid-area:map;position:relative;overflow:hidden}#map svg{width:100%;height:100%;display:block}
+#omen{position:absolute;left:16px;bottom:14px;max-width:min(360px,calc(100% - 32px));background:#0f3c46e6;color:#fff;border-radius:10px;padding:8px 12px;font-size:15px}
+#menu{color:var(--ink)}.hit{cursor:pointer}#next{position:absolute;left:16px;top:12px;background:#0f3c46e6;color:#fff;text-align:left;line-height:1.2}#next b{color:#ffd766}#next:hover{background:var(--deep2)}#next.fertig{background:var(--red)}#next.fertig b{color:#fff}@media(max-width:860px){#next{left:8px;top:6px;padding:5px 12px;font-size:15px}}
+.hit:hover{filter:brightness(1.1)}
+.neu{animation:pop .7s cubic-bezier(.3,1.6,.5,1)}@keyframes pop{from{transform:translateY(-46px);opacity:0}}
+@media(max-width:860px){#app{grid-template:auto 34% minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"hud" "map" "panel"}#hud{padding:8px 12px;gap:6px}#who{flex:1 1 0}#who h1{font-size:23px}#menu{order:1}#res{order:2;width:100%;justify-content:space-between;gap:6px}#res b{font-size:17px}#omen{left:8px;bottom:6px;font-size:14px;padding:4px 10px}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="20 8 360 394"><defs><clipPath id="lsc"><path d="M200 20Q285 62 366 58V205Q366 330 200 392Q34 330 34 205V58Q115 62 200 20Z"/></clipPath></defs><path d="M200 20Q285 62 366 58V205Q366 330 200 392Q34 330 34 205V58Q115 62 200 20Z" fill="#d23b26" stroke="#ffd766" stroke-width="12" stroke-linejoin="round"/>
+<g clip-path="url(#lsc)"><path d="M200 0H400V400H200Z" fill="#a92a18" opacity=".55"/><path d="M20 312Q200 262 380 312V400H20Z" fill="#f2b632"/><path d="M107 280L-25 400" stroke="#c77f1c" stroke-width="7"/><path d="M144 280L65 400" stroke="#c77f1c" stroke-width="7"/><path d="M181 280L155 400" stroke="#c77f1c" stroke-width="7"/><path d="M219 280L245 400" stroke="#c77f1c" stroke-width="7"/><path d="M256 280L335 400" stroke="#c77f1c" stroke-width="7"/><path d="M293 280L425 400" stroke="#c77f1c" stroke-width="7"/></g><path d="M200 20Q285 62 366 58V205Q366 330 200 392Q34 330 34 205V58Q115 62 200 20Z" fill="none" stroke="#ffd766" stroke-width="12" stroke-linejoin="round"/><g transform="translate(110 220) rotate(-22) scale(1.08)"><path d="M0 6V-82" stroke="#ffd766" stroke-width="4"/><path d="M-3 -9C-20.0 -12 -25.0 -28 -20.0 -42C-8.0 -35 -1.5 -24 -3 -9Z" fill="#ffd766"/><path d="M3 -9C20.0 -12 25.0 -28 20.0 -42C8.0 -35 1.5 -24 3 -9Z" fill="#f0a92c"/><path d="M-3 -27C-19.1 -30 -23.9 -46 -19.1 -60C-7.6 -53 -1.5 -42 -3 -27Z" fill="#ffd766"/><path d="M3 -27C19.1 -30 23.9 -46 19.1 -60C7.6 -53 1.5 -42 3 -27Z" fill="#f0a92c"/><path d="M-3 -45C-18.2 -48 -22.8 -64 -18.2 -78C-7.3 -71 -1.5 -60 -3 -45Z" fill="#ffd766"/><path d="M3 -45C18.2 -48 22.8 -64 18.2 -78C7.3 -71 1.5 -60 3 -45Z" fill="#f0a92c"/><path d="M-3 -63C-17.3 -66 -21.6 -82 -17.3 -96C-6.9 -89 -1.5 -78 -3 -63Z" fill="#ffd766"/><path d="M3 -63C17.3 -66 21.6 -82 17.3 -96C6.9 -89 1.5 -78 3 -63Z" fill="#f0a92c"/><path d="M0 -70C-9 -80 -7 -94 0 -106C7 -94 9 -80 0 -70Z" fill="#ffe9a6"/></g><g transform="translate(290 220) rotate(22) scale(1.08)"><path d="M0 6V-82" stroke="#ffd766" stroke-width="4"/><path d="M-3 -9C-20.0 -12 -25.0 -28 -20.0 -42C-8.0 -35 -1.5 -24 -3 -9Z" fill="#ffd766"/><path d="M3 -9C20.0 -12 25.0 -28 20.0 -42C8.0 -35 1.5 -24 3 -9Z" fill="#f0a92c"/><path d="M-3 -27C-19.1 -30 -23.9 -46 -19.1 -60C-7.6 -53 -1.5 -42 -3 -27Z" fill="#ffd766"/><path d="M3 -27C19.1 -30 23.9 -46 19.1 -60C7.6 -53 1.5 -42 3 -27Z" fill="#f0a92c"/><path d="M-3 -45C-18.2 -48 -22.8 -64 -18.2 -78C-7.3 -71 -1.5 -60 -3 -45Z" fill="#ffd766"/><path d="M3 -45C18.2 -48 22.8 -64 18.2 -78C7.3 -71 1.5 -60 3 -45Z" fill="#f0a92c"/><path d="M-3 -63C-17.3 -66 -21.6 -82 -17.3 -96C-6.9 -89 -1.5 -78 -3 -63Z" fill="#ffd766"/><path d="M3 -63C17.3 -66 21.6 -82 17.3 -96C6.9 -89 1.5 -78 3 -63Z" fill="#f0a92c"/><path d="M0 -70C-9 -80 -7 -94 0 -106C7 -94 9 -80 0 -70Z" fill="#ffe9a6"/></g><g transform="translate(154 226) rotate(-10) scale(1.08)"><path d="M0 6V-99" stroke="#ffd766" stroke-width="4"/><path d="M-3 -9C-20.0 -12 -25.0 -28 -20.0 -42C-8.0 -35 -1.5 -24 -3 -9Z" fill="#ffd766"/><path d="M3 -9C20.0 -12 25.0 -28 20.0 -42C8.0 -35 1.5 -24 3 -9Z" fill="#f0a92c"/><path d="M-3 -27C-19.1 -30 -23.9 -46 -19.1 -60C-7.6 -53 -1.5 -42 -3 -27Z" fill="#ffd766"/><path d="M3 -27C19.1 -30 23.9 -46 19.1 -60C7.6 -53 1.5 -42 3 -27Z" fill="#f0a92c"/><path d="M-3 -45C-18.2 -48 -22.8 -64 -18.2 -78C-7.3 -71 -1.5 -60 -3 -45Z" fill="#ffd766"/><path d="M3 -45C18.2 -48 22.8 -64 18.2 -78C7.3 -71 1.5 -60 3 -45Z" fill="#f0a92c"/><path d="M-3 -63C-17.3 -66 -21.6 -82 -17.3 -96C-6.9 -89 -1.5 -78 -3 -63Z" fill="#ffd766"/><path d="M3 -63C17.3 -66 21.6 -82 17.3 -96C6.9 -89 1.5 -78 3 -63Z" fill="#f0a92c"/><path d="M-3 -81C-16.4 -84 -20.5 -100 -16.4 -114C-6.6 -107 -1.5 -96 -3 -81Z" fill="#ffd766"/><path d="M3 -81C16.4 -84 20.5 -100 16.4 -114C6.6 -107 1.5 -96 3 -81Z" fill="#f0a92c"/><path d="M0 -88C-9 -98 -7 -112 0 -124C7 -112 9 -98 0 -88Z" fill="#ffe9a6"/></g><g transform="translate(246 226) rotate(10) scale(1.08)"><path d="M0 6V-99" stroke="#ffd766" stroke-width="4"/><path d="M-3 -9C-20.0 -12 -25.0 -28 -20.0 -42C-8.0 -35 -1.5 -24 -3 -9Z" fill="#ffd766"/><path d="M3 -9C20.0 -12 25.0 -28 20.0 -42C8.0 -35 1.5 -24 3 -9Z" fill="#f0a92c"/><path d="M-3 -27C-19.1 -30 -23.9 -46 -19.1 -60C-7.6 -53 -1.5 -42 -3 -27Z" fill="#ffd766"/><path d="M3 -27C19.1 -30 23.9 -46 19.1 -60C7.6 -53 1.5 -42 3 -27Z" fill="#f0a92c"/><path d="M-3 -45C-18.2 -48 -22.8 -64 -18.2 -78C-7.3 -71 -1.5 -60 -3 -45Z" fill="#ffd766"/><path d="M3 -45C18.2 -48 22.8 -64 18.2 -78C7.3 -71 1.5 -60 3 -45Z" fill="#f0a92c"/><path d="M-3 -63C-17.3 -66 -21.6 -82 -17.3 -96C-6.9 -89 -1.5 -78 -3 -63Z" fill="#ffd766"/><path d="M3 -63C17.3 -66 21.6 -82 17.3 -96C6.9 -89 1.5 -78 3 -63Z" fill="#f0a92c"/><path d="M-3 -81C-16.4 -84 -20.5 -100 -16.4 -114C-6.6 -107 -1.5 -96 -3 -81Z" fill="#ffd766"/><path d="M3 -81C16.4 -84 20.5 -100 16.4 -114C6.6 -107 1.5 -96 3 -81Z" fill="#f0a92c"/><path d="M0 -88C-9 -98 -7 -112 0 -124C7 -112 9 -98 0 -88Z" fill="#ffe9a6"/></g><g transform="translate(200 230) rotate(0) scale(1.12)"><path d="M0 6V-116" stroke="#ffd766" stroke-width="4"/><path d="M-3 -9C-20.0 -12 -25.0 -28 -20.0 -42C-8.0 -35 -1.5 -24 -3 -9Z" fill="#ffd766"/><path d="M3 -9C20.0 -12 25.0 -28 20.0 -42C8.0 -35 1.5 -24 3 -9Z" fill="#f0a92c"/><path d="M-3 -27C-19.1 -30 -23.9 -46 -19.1 -60C-7.6 -53 -1.5 -42 -3 -27Z" fill="#ffd766"/><path d="M3 -27C19.1 -30 23.9 -46 19.1 -60C7.6 -53 1.5 -42 3 -27Z" fill="#f0a92c"/><path d="M-3 -45C-18.2 -48 -22.8 -64 -18.2 -78C-7.3 -71 -1.5 -60 -3 -45Z" fill="#ffd766"/><path d="M3 -45C18.2 -48 22.8 -64 18.2 -78C7.3 -71 1.5 -60 3 -45Z" fill="#f0a92c"/><path d="M-3 -63C-17.3 -66 -21.6 -82 -17.3 -96C-6.9 -89 -1.5 -78 -3 -63Z" fill="#ffd766"/><path d="M3 -63C17.3 -66 21.6 -82 17.3 -96C6.9 -89 1.5 -78 3 -63Z" fill="#f0a92c"/><path d="M-3 -81C-16.4 -84 -20.5 -100 -16.4 -114C-6.6 -107 -1.5 -96 -3 -81Z" fill="#ffd766"/><path d="M3 -81C16.4 -84 20.5 -100 16.4 -114C6.6 -107 1.5 -96 3 -81Z" fill="#f0a92c"/><path d="M-3 -99C-15.5 -102 -19.4 -118 -15.5 -132C-6.2 -125 -1.5 -114 -3 -99Z" fill="#ffd766"/><path d="M3 -99C15.5 -102 19.4 -118 15.5 -132C6.2 -125 1.5 -114 3 -99Z" fill="#f0a92c"/><path d="M0 -106C-9 -116 -7 -130 0 -142C7 -130 9 -116 0 -106Z" fill="#ffe9a6"/></g><path d="M98 206Q200 240 302 206L294 262Q200 292 106 262Z" fill="#ffcf4d"/><path d="M200 223Q254 222 302 206L294 262Q250 277 200 277Z" fill="#e39b25"/><path d="M106 262Q200 292 294 262L292 274Q200 304 108 274Z" fill="#a9660f"/><path d="M142 228l14 15l-14 15l-14-15z" fill="#1f6f80"/><path d="M142 228l14 15h-28z" fill="#4fa9c4"/><path d="M200 235l14 15l-14 15l-14-15z" fill="#d23b26"/><path d="M200 235l14 15h-28z" fill="#f07a63"/><path d="M258 228l14 15l-14 15l-14-15z" fill="#1f6f80"/><path d="M258 228l14 15h-28z" fill="#4fa9c4"/></symbol></svg>
+<div id="app">
+<header id="hud"><div id="who"><span id="shield"></span><div><h1 id="nm"></h1><small id="tt"></small></div></div><div id="res"></div><button id="menu">Menü</button></header>
+<main id="map"><div id="rolle"><div id="welt"><img id="himmel" alt=""><svg id="sterne" viewBox="0 0 1600 900" aria-hidden="true"></svg><img id="wolken" alt=""><canvas id="cv" width="1920" height="1080"></canvas><canvas id="ca" width="1920" height="1080"></canvas><svg id="land" viewBox="0 0 1600 900" role="img" aria-label="Dein Reich"></svg></div></div><p id="omen"></p><button id="next"></button></main>
+<style>
+#panel{grid-area:panel;background:#fff;display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+#tabs button{flex:1 1 auto;background:none;border-radius:0;padding:10px 4px;font-size:16px;color:var(--soft);border-bottom:4px solid transparent}
+#tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+#body{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:20px}
+#body h2{font-size:27px;margin-bottom:6px}#body section{display:grid;gap:8px}
+.n{color:var(--soft);font-size:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>button{flex:1}
+.kv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:4px 0}.kv b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--red)}.pos{color:var(--ok)}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+input[type=range]{width:100%;height:32px;accent-color:var(--red);margin:0}
+.bar{height:16px;border-radius:8px;background:#e4eced;overflow:hidden;display:flex}.bar i{display:block;height:100%}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px}
+.item h3{font:700 18px/1.2 "Nunito","Segoe UI",sans-serif}.item p{font-size:15px;color:var(--soft)}
+.seg{display:flex;gap:4px}.seg button{flex:1;padding:6px 4px;font-size:16px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#vI{display:grid;gap:8px;background:#eef4f4;border-radius:10px;padding:10px 12px}.wirk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.wirk b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}.wirk span{font-size:14px;color:var(--soft)}
+#rang{background:var(--deep2);color:#fff;border-radius:14px;padding:18px;gap:12px!important}#rang.fertig{background:#8f2417}
+.kopf{display:flex;gap:16px;align-items:center}.kopf svg{width:92px;flex:none}.kopf span{display:block;font-size:17px;color:#d5e6e8}.kopf h2{font-size:clamp(34px,10vw,44px)!important;margin:0!important;color:#ffd766}
+.leiter{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.leiter i{height:12px;border-radius:4px;background:#ffffff2e}.leiter .da{background:var(--gold)}.leiter .nx{box-shadow:inset 0 0 0 2px var(--gold)}.enden{display:flex;justify-content:space-between;font-size:15px;color:#d5e6e8}
+#body .ziele{gap:12px}.ziele>div{border:2px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}.ziele>.da{border-color:var(--ok);background:#eef7f0}.zk{display:flex;gap:12px;align-items:center}.zk svg{width:28px;flex:none}.zk>div{flex:1;line-height:1.2}.zk b{display:block;font-size:18px}.zk span{font-size:15px;color:var(--soft)}.zk strong{font-size:24px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.zk small{font-size:16px;font-weight:500;color:var(--soft)}
+.wz{display:flex;gap:14px;align-items:center;background:linear-gradient(120deg,#7b3470,#d9604f);border-radius:14px;padding:12px 16px}.wz svg{width:54px;flex:none}.wz b{display:block;font-size:26px;font-weight:800;line-height:1.15}.wz span{color:#ffe9d6}.dr button{flex:1 1 28%!important}.zahl{color:var(--gold);margin-left:4px}.hw.zu2{border-style:dashed}.sz{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px}.sz svg{width:28px}.erz{grid-column:1/-1;align-items:center}.erz select{min-height:44px;border:1px solid #7b61a0;border-radius:10px;padding:6px 8px;background:#3a2658;color:var(--ink);font-size:16px}.zu2{opacity:.62}.reihe{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.reihe button{flex:1 1 44%;padding:8px 10px;font-size:15px}.bz{grid-column:1/-1;height:10px}
+.ziele>.da{padding:8px 12px;gap:0}.ziele>.da .bar{display:none}.ziele>.da .zk strong{font-size:19px}.hws{gap:12px!important}.hw{display:grid;grid-template-columns:48px minmax(0,1fr);gap:6px 12px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:12px}.hw.da{border-color:var(--gold)}.hw>svg{width:48px}.hw h3{font:800 18px/1.2 "Nunito","Segoe UI",sans-serif}.hw>p,.hw>button{grid-column:1/-1}.hw>p{font-size:15px}.pips{display:flex;gap:4px;align-items:center}.pips i{width:22px;height:8px;border-radius:4px;background:#4a3565}.pips .an{background:var(--gold)}.pips small{font-size:14px;color:var(--soft);margin-left:6px}
+#foot{flex:none;padding:12px 18px;border-top:1px solid var(--line)}#foot button{width:100%;font-size:19px;min-height:52px}
+@media(max-width:860px){#body{padding:14px 16px}#foot{padding:8px 16px}#foot button{min-height:48px}}
+</style>
+<aside id="panel"><nav id="tabs" role="tablist"></nav><div id="sub"></div><div id="body"></div><div id="foot"><button class="go" id="end">Jahr beenden</button></div></aside>
+</div>
+<style>
+#veil{position:fixed;inset:0;background:#0f3c46d9;display:grid;place-items:center;padding:16px;overflow:auto}
+#dlg{background:#fff;border-radius:16px;width:min(560px,100%);max-height:100%;overflow:auto;padding:24px;display:grid;gap:14px}
+#dlg h2{font-size:36px}#dlg .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 24px}
+.spn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.spn input,.spc textarea{min-height:44px;border:1px solid #7b61a0;border-radius:10px;padding:8px 10px;background:#3a2658;color:var(--ink);width:100%;font-size:16px}.spc textarea{font:14px/1.3 ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}.sp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#3a2658;border-radius:14px;padding:12px}.sp>div{grid-column:1/-1;line-height:1.3}.sp b,.sp span{display:block}.spc summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.spc summary::before{content:'';width:9px;height:9px;border:solid var(--gold);border-width:0 3px 3px 0;transform:rotate(-45deg);margin:0 12px 0 4px}.spc[open] summary::before{transform:rotate(45deg)}.spc>*+*{margin-top:8px}.spc button{width:100%}#stufen{display:grid;gap:8px}#stufen button{line-height:1.2}#stufen small{display:block;font-size:14px;font-weight:500;opacity:.8}#eds{display:grid;gap:14px}.ed{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px 12px;align-items:start;border-top:1px solid var(--line);padding-top:14px}.wb{padding:4px;background:none;display:grid;justify-items:center;gap:2px}.wb small{font-size:14px;color:var(--soft)}.ef{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.breit{grid-column:1/-1}
+.ed input,.ed select{min-height:44px;border:1px solid #9fb5b9;border-radius:8px;padding:6px 8px;background:#fff;width:100%;font-size:16px}.ef button{font-size:16px}@media(max-width:560px){.ef [data-f=name],.ef [data-f=haus]{grid-column:1/-1}}
+#dlg>.row>button{flex:1 1 42%}
+.ton{display:grid;gap:10px;background:#eef4f4;border-radius:12px;padding:12px}.ton button{display:flex;justify-content:space-between;align-items:center;background:#fff;width:100%}.ton i{width:52px;height:30px;border-radius:15px;background:#9fb5b9;position:relative;transition:background .2s}.ton i::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}.ton [aria-checked=true] i{background:var(--ok)}.ton [aria-checked=true] i::after{left:25px}
+.wahl{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;background:#eef4f4;border-radius:12px;padding:8px}.wahl button{padding:6px;background:none;display:grid;place-items:center}.wahl button:hover{background:#d5e1e3}.wahl [aria-pressed=true]{background:var(--gold)}
+.ev{background:#fdf0cf;border-radius:10px;padding:8px 12px}
+@media(max-width:480px){#dlg{padding:18px}#dlg h2{font-size:30px}}
+</style>
+<div id="veil" hidden><div id="dlg" role="dialog" aria-modal="true"></div></div>
+<style>
+#intro{position:fixed;inset:0;z-index:5;overflow:hidden;color:#fff;background:#0b2036;transition:opacity .7s;text-align:center}
+#intro.weg{opacity:0;pointer-events:none}
+#itext{position:absolute;left:0;right:0;bottom:max(9vh,76px);padding:0 20px;font:600 clamp(25px,4.6vw,46px)/1.1 "Grenze Gotisch",serif;text-shadow:0 2px 0 #0b2036,0 0 18px #0b2036;opacity:0;transition:opacity .7s}
+#itext.an{opacity:1}
+#ititel{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:20px;gap:8px;pointer-events:none;opacity:0;background:radial-gradient(circle,#0f3c46d0,#0b2036e8);transition:opacity 1.2s}
+#ititel svg{width:min(330px,68vw);max-height:44vh;transform:translateY(-70vh);transition:transform 1.9s cubic-bezier(.2,.9,.3,1)}
+#ititel h1{font-size:clamp(50px,11vw,118px);line-height:.95;color:#ffd766}#ititel p{font-size:20px}
+#intro.ende #ititel{opacity:1}#intro.ende #ititel svg{transform:none}
+#ibtn{position:absolute;left:0;right:0;bottom:22px;display:flex;gap:10px;justify-content:center;padding:0 16px}#ibtn button{color:var(--ink)}#ibtn button.go{color:#fff}
+</style>
+<div id="intro" hidden role="dialog" aria-label="Intro"><div id="ifilm" aria-hidden="true"></div><svg id="ifunke" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="iwapp" aria-hidden="true"></div><i class="balken o"></i><i class="balken u"></i><p id="itext" aria-live="polite"></p>
+<div id="ititel"><svg id="ikrone" viewBox="0 0 360 394" aria-hidden="true"><use href="#logo" width="360" height="394"/></svg><h1>Krone und Korn</h1><p>Vom Gutshof zum Kaiserthron</p></div>
+<div id="ibtn"><button class="go" id="iplay">Intro mit Musik starten</button><button id="iskip">Überspringen</button></div></div>
+<style>
+/* Abendrot: eigene Farben und schwebende Bedienung */
+:root{--deep:#2a1b45;--deep2:#241539;--ink:#fdf0e0;--soft:#cfbada;--line:#584076;--red:#e14a35;--gold:#ffc24b;--ok:#6fcf86}
+body{font-family:"Nunito","Segoe UI",sans-serif;font-size:16px;color-scheme:dark;background:#2a1b45}
+h1,h2,h3{font-family:"Almendra","Palatino Linotype",serif}
+button{background:#4a3368;border-radius:14px}button:hover{background:#5c4280}button.go{background:linear-gradient(#ff7a4f,#dc4332)}button.go:hover{background:#c93827}
+.neg{color:#ff9a86!important}.pos{color:var(--ok)!important}
+#app{display:block;position:relative;isolation:isolate}
+#map{position:absolute;inset:0}
+#hud{position:absolute;z-index:2;left:16px;right:16px;top:14px;border-radius:20px;background:#241539e0;box-shadow:0 6px 24px #12082266;padding:10px 16px}
+#res span,#who small{color:var(--soft)}#menu,#ibtn button{color:var(--ink)}
+#next{top:100px;left:16px;border-radius:14px;background:#241539e0}#next:hover{background:#3a2458}#next.fertig{background:var(--red)}#omen{left:16px;bottom:16px;background:#241539e0;border-radius:14px}
+#panel{position:absolute;z-index:2;right:16px;top:100px;bottom:16px;width:400px;background:#2c1b47f5;border-radius:22px;overflow:hidden;box-shadow:0 10px 34px #12082288}
+#tabs{background:#241539;border:0;padding:6px;gap:4px}#tabs button{display:grid;justify-items:center;gap:1px;border:0;border-radius:14px;padding:6px 2px;font-size:14px;color:var(--soft)}#tabs svg{width:28px;height:28px}
+#tabs button[aria-selected=true]{background:var(--gold);color:#2a1638}
+#tabs button{flex:1 1 0;position:relative;font-size:15px}#sub{flex:none;display:flex;gap:6px;padding:8px 10px 2px}#sub button{flex:1 1 auto;position:relative;min-height:40px;padding:4px 8px;font-size:15px;border-radius:12px;background:#3a2658;color:var(--soft)}#sub button[aria-pressed=true]{background:#6a4a92;color:#fff}.zu #sub{display:none}
+.warn::after{content:'';position:absolute;top:5px;right:calc(50% - 24px);width:11px;height:11px;border-radius:50%;background:#ff5a45;border:2px solid #241539}#sub .warn::after{right:-3px;top:-4px}
+#intro #iland{transform:none!important;filter:none!important;transition:opacity 2s}#intro{background:#120a24}
+#inacht{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,#140a2ab8,#0b0518f2);transition:opacity 9s linear}#intro.s1 #inacht{opacity:.55}#intro.s2 #inacht{opacity:.12}
+#ifunke{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity 3s}#intro.s2 #ifunke{opacity:.35}
+.balken{position:absolute;left:0;right:0;height:9vh;background:#0b0518;transition:transform 1.4s}.balken.o{top:0}.balken.u{bottom:0}#intro.ende .balken.o{transform:translateY(-100%)}#intro.ende .balken.u{transform:translateY(100%)}
+#itext{bottom:calc(9vh + 58px)!important;letter-spacing:.01em}#ibtn{bottom:calc(9vh + 8px)!important}#intro.ende #ibtn{bottom:28px!important}
+#iwapp{position:absolute;inset:0;display:flex;gap:clamp(10px,3vw,40px);align-items:center;justify-content:center;padding-bottom:12vh}#iwapp svg{width:clamp(70px,19vw,170px);opacity:0;transform:scale(2.4);transition:transform .45s cubic-bezier(.3,0,.5,1),opacity .3s}#iwapp svg.an{opacity:1;transform:none}#intro.ende #iwapp{opacity:0;transition:opacity .6s}
+.zu #panel{top:auto}.zu #body{display:none}.zu #tabs button[aria-selected=true]{background:none;color:var(--soft)}
+.bar{background:#4a3565}.seg button[aria-pressed=true]{background:var(--gold);color:#2a1638}
+#vI,.wahl,.ton{background:#3a2658}.ton button{background:#4a3368}.ed input,.ed select{background:#3a2658;border-color:#7b61a0;color:var(--ink)}
+.ev{color:#3a1d2e;background:#ffdf9e}.ziele>.da{background:#2c4540;border-color:var(--ok)}.wahl button:hover{background:#5c4280}
+#rang{background:linear-gradient(120deg,#7b3470,#d9604f)}#rang.fertig{background:linear-gradient(120deg,#b5402f,#f08a3c)}.kopf span,.enden{color:#ffe9d6}.leiter i{background:#2415396e}
+#veil{background:#1d1030cc}#dlg{background:#2c1b47;border-radius:24px;box-shadow:0 14px 50px #0d0618}
+#intro{background:#2a1b45}#intro .sky,#sun{display:none}#iland{left:0;top:0;width:100%;height:100%;aspect-ratio:auto;transform:scale(1.25);filter:brightness(.35)}#intro.s1 #iland{transform:none}
+#itext{text-shadow:0 2px 0 #2a1b45,0 0 16px #2a1b45,0 0 30px #2a1b45;font-family:"Almendra",serif;font-weight:700}#ititel{background:radial-gradient(circle,#3a1f55c8,#1d1030ec)}#ititel h1{font-size:clamp(42px,9vw,100px)}
+html.starr #map *,html.starr #iland *{animation:none!important}.nurH{display:none}#rolle{height:100%;overflow:hidden}
+@media(max-width:860px){
+#app{display:grid;grid-template:auto clamp(64px,13%,120px) minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"hud" "map" "panel"}#app.zu{grid-template-rows:auto minmax(0,1fr) auto}
+#hud,#map,#panel{position:relative;inset:auto;width:auto}#hud{margin:6px;padding:6px 10px;gap:4px 8px;box-shadow:none;border-radius:16px}#who{gap:8px}#who h1{font-size:20px}#who small{font-size:14px}#shield svg{width:32px}#menu{min-height:40px;padding:4px 12px}
+#res b{font-size:16px}#res span{font-size:13px}
+#panel{margin:-12px 6px 6px;border-radius:18px}#tabs{padding:4px}#tabs button{min-height:48px;padding:3px 2px;font-size:14px;gap:0}#sub{padding:6px 8px 0}#sub button{min-height:38px}#sub:not([hidden])+#body>section:first-child>h2{display:none}#tabs svg{width:24px;height:24px}
+#body{padding:12px;gap:16px}#body h2{font-size:23px;margin-bottom:2px}#foot{padding:6px 10px}#foot button{min-height:44px;font-size:17px}
+#vI{padding:8px 10px;gap:6px}#kI>svg{max-width:270px!important}#next{top:4px;left:8px;min-height:0;padding:3px 10px;font-size:13px}#omen{left:8px;bottom:20px}
+#app.zu #rolle{overflow-x:auto;scrollbar-width:none}#app.zu #land{height:100%;width:auto;min-width:100%;aspect-ratio:16/9;max-width:none}#app:not(.zu) .lang,#app:not(.zu) #omen,#app:not(.zu) #next br{display:none}.nurH{display:block}
+}
+</style>
+<style>
+/* Gemeinsam für beide Designs */
+#rolle{position:relative}#welt{position:absolute;overflow:visible}#welt>*{position:absolute;left:0;top:0;width:100%;height:100%;display:block}#welt img{user-select:none;pointer-events:none}#welt #wolken{left:-20.83%;width:141.67%;height:42.6%}#welt svg{height:100%!important;width:100%!important;min-width:0!important}#ca{pointer-events:none}
+#map::after{content:'';position:absolute;inset:0;pointer-events:none}.hit{opacity:0;transition:opacity .25s}.hit:hover{opacity:1;filter:none}@media(hover:none){.hit:hover{opacity:0}}
+#next,#omen{z-index:1}#panel,#hud{backdrop-filter:none}
+body,button,input,select,textarea{font-family:"Fira Sans","Segoe UI",sans-serif}h1,h2,h3,#itext{font-family:Cardo,"Palatino Linotype",serif!important}
+.item h3,.hw h3{font:600 18px/1.25 "Fira Sans","Segoe UI",sans-serif!important}
+#dlg{border-radius:var(--ecke)}#vI,.wahl,.ton,.sp{background:var(--tief)!important;border-radius:var(--ecke2)!important}
+.ed input,.ed select,.spn input,.spc textarea,.erz select{background:var(--tief)!important;border:1px solid var(--rand)!important;color:var(--ink)!important;border-radius:var(--ecke2)!important}select option{background:var(--deep2);color:var(--ink)}
+.ton i{background:var(--rand)!important}.ton [aria-checked=true] i{background:var(--ok)!important}.pips i,.bar{background:var(--mulde)!important}.leiter i{background:#ffffff30}.leiter .da{background:var(--gold)!important}.pips .an{background:var(--gold)!important}
+.wahl button{border:0!important;background:none!important}.wahl [aria-pressed=true]{background:var(--gold)!important}.wahl button:hover{background:#ffffff1c!important}
+.seg button[aria-pressed=true]{background:var(--gold)!important;color:var(--deep2)!important}
+.dsw{display:grid;gap:6px}.dsw>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ton .dsw button{display:block;text-align:center;padding:5px 5px 7px;font-size:15px;line-height:1.15}.dsw button::before{content:'';display:block;margin-bottom:5px;height:52px;border-radius:4px;background:var(--b) center 40%/cover}.dsw [aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-1px}
+#intro{background:#05070c!important}#ifilm{position:absolute;inset:0;overflow:hidden}#ifilm img{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;transform-origin:0 0;opacity:0;will-change:transform,opacity}
+#intro::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 45%,#000a 100%),linear-gradient(#0000 60%,#0009);transition:background 2s}#intro:not(.s1)::before{background:#0000008c}#ifunke,#iwapp,.balken,#itext,#ititel,#ibtn{z-index:2}
+.balken{background:#000}#itext{text-shadow:0 1px 2px #000,0 0 22px #000!important;color:#fbeed2;font-weight:700}#ititel{background:radial-gradient(ellipse,#1a0d0592 0,#1a0d0550 60%,#1a0d0533)!important}#ititel h1{color:#ffe0a0;text-shadow:0 2px 0 #5b2d0c,0 6px 30px #000}#ititel p{color:#fff2d8;text-shadow:0 1px 8px #000;font-size:clamp(18px,3vw,24px)}#ititel svg{filter:drop-shadow(0 8px 22px #000a)}#iwapp svg{filter:drop-shadow(0 6px 16px #000c)}
+#ibtn button{background:linear-gradient(#6a4a26,#442c14);border:1px solid #9a7338;border-radius:6px;color:#f6e7c8!important}#ibtn button.go{background:linear-gradient(#cf6a36,#8e3517)!important;border-color:#e7b657!important}
+@media(max-width:860px){#app.zu #land{aspect-ratio:auto}#hud,#panel{border-radius:var(--ecke)!important}}
+</style>
+<style id="dsg">
+:root{--deep:#1c120a;--ink:#f6e7c8;--soft:#d3bd95;--line:#6b4d2c;--red:#c9552a;--gold:#e7b657;--ok:#a9c46a;--deep2:#1c120a;--tief:#0000006b;--rand:#8f6a35;--mulde:#0000008f;--ecke:10px;--ecke2:6px}
+body{background:#1c120a}#map{background:linear-gradient(#847894,#a78793 30%,#3a2a12 70%)}#map::after{background:radial-gradient(ellipse at 38% 45%,#0000 55%,#1a0a0070 100%)}
+#hud,#panel,#dlg{background:linear-gradient(#0003,#0006),url(b/holz.jpg)!important;border:2px solid #b5893f;box-shadow:0 0 0 1px #2a1a0c,inset 0 0 0 1px #2a1a0c,inset 0 0 0 3px #7a5a2a55,0 12px 34px #000a!important;border-radius:10px}
+#veil{background:#120a04b0}#tabs{background:#0005;border-bottom:1px solid #b5893f}#tabs button{border-radius:6px;background:none;border:0;color:var(--soft)}#tabs button[aria-selected=true]{background:linear-gradient(#f0cb77,#b07c2e);color:#2a1808;box-shadow:inset 0 1px #fff6}.zu #tabs button[aria-selected=true]{box-shadow:none}
+#sub button{background:#0006;border:1px solid #7a5a2a;border-radius:6px}#sub button[aria-pressed=true]{background:#6b4a22;color:#ffe9bd}
+button{background:linear-gradient(#6a4a26,#442c14);border:1px solid #9a7338;border-radius:6px;color:#f6e7c8}button:hover{background:linear-gradient(#7a5730,#533719)}button.go{background:linear-gradient(#cf6a36,#8e3517);border-color:#e7b657;box-shadow:inset 0 1px #ffd9a066}button.go:hover{background:linear-gradient(#dd7640,#9c3d1b)}
+.hw,.ziele>div{background:#00000059;border-color:#7a5a2a;border-radius:8px}.ziele>.da{background:#26300f99;border-color:#8ea64e}.hw.da{border-color:#e7b657}#rang,.wz{background:linear-gradient(120deg,#4e1f12,#a4552a);border:1px solid #e7b657;border-radius:8px}#rang.fertig{background:linear-gradient(120deg,#8e3517,#d98a3a)}
+#next,#omen{background:#1a1008e6;border:1px solid #b5893f;border-radius:6px}#next:hover{background:#33200f}#next.fertig{background:#a8431f}.ev{background:#ecd29b;color:#3a2210}.ton button{background:#ffffff12}
+</style>
+<style id="dsm" media="not all">
+:root{--deep:#0b1017;--ink:#e6edf4;--soft:#a2b3c4;--line:#334354;--red:#b8431f;--gold:#f0a04b;--ok:#7fb69a;--deep2:#0b1017;--tief:#0b1119cc;--rand:#4a5d70;--mulde:#05080c;--ecke:4px;--ecke2:3px}
+body{background:#0b1017}#map{background:linear-gradient(#1b2538,#2a364c 30%,#0b1017 70%)}#himmel{filter:brightness(.47) saturate(1.1)}#wolken{filter:brightness(.6)}#cv,#ca{filter:brightness(.94) contrast(1.14)}#map::after{background:radial-gradient(ellipse at 38% 50%,#0000 40%,#02050b80 100%)}
+#hud,#panel,#dlg{background:linear-gradient(#0a0e1466,#0a0e1499),url(b/schiefer.jpg)!important;border:1px solid #55697d;border-radius:4px;box-shadow:inset 0 0 0 1px #0a0e14,inset 0 1px 0 2px #6d849a33,0 16px 40px #000c!important}
+#veil{background:#04070cb8}#tabs{background:#070b10aa;border-bottom:1px solid #43566a}#tabs button{border-radius:3px;background:none;border:0;color:var(--soft)}#tabs button[aria-selected=true]{background:none;color:#f0a04b;box-shadow:inset 0 -3px #f0a04b}.zu #tabs button[aria-selected=true]{box-shadow:none}
+#sub button{background:#0b1119;border:1px solid #2d3c4c;border-radius:3px}#sub button[aria-pressed=true]{background:#24323f;border-color:#6d849a;color:#fff}
+button{background:linear-gradient(#2c3a48,#1b2632);border:1px solid #4a5d70;border-radius:3px;color:#e6edf4}button:hover{background:linear-gradient(#374858,#22303e)}button.go{background:linear-gradient(#d9662c,#8c2c12);border-color:#f0a04b;box-shadow:0 0 18px #e0622c55}button.go:hover{background:linear-gradient(#e87438,#9d3416)}
+.hw,.ziele>div{background:#0b111999;border:1px solid #36485a;border-radius:4px}.ziele>.da{background:#12241fbb;border-color:#4f7d6b}.hw.da{border-color:#f0a04b}#rang,.wz{background:linear-gradient(120deg,#131c27,#4a2015);border:1px solid #7d4a2c;border-radius:4px}#rang.fertig{background:linear-gradient(120deg,#7c2a12,#c96a2c)}
+#next,#omen{background:#0b1119e8;border:1px solid #55697d;border-radius:3px}#next:hover{background:#1b2632}#next.fertig{background:#8c2c12}.ev{background:#3a1d10;color:#ffd9ae;border:1px solid #8a4a24}.ton button{background:#ffffff0d}
+</style>
+<script>
+//LOGIK-ANFANG  Alle Spielregeln und Zahlen stehen in diesem Block.
+const TITEL=[['Gutsherr','Gutsherrin'],['Freiherr','Freifrau'],['Graf','Gräfin'],['Markgraf','Markgräfin'],['Herzog','Herzogin'],['Kurfürst','Kurfürstin'],['König','Königin'],['Kaiser','Kaiserin']];
+// Schwierigkeitsgrade. wetter: Schwellen für Missernte, mager, ordentlich, gut. pech: Faktor für Unglücke.
+// wehr/raub: nötiges Heer (Anteil am Volk) und Risiko für Überfälle. erben: Nachfolger zu Beginn (99 = gesichert)
+const STUFEN=[
+ {n:'Goldene Zeiten',g:'Leicht',t:'Zum Kennenlernen. Die Erbfolge ist immer gesichert.',ernte:1,wetter:[.09,.28,.62,.89],schwund:.07,pech:1,bau:1,hof:1,wehr:0,raub:0,ab:1709,angriff:.15,erben:99,kind:.08,krank:0,seuche:0,wunde:0,mord:0,schuld:3,traege:.55},
+ {n:'Raue Zeiten',g:'Mittel',t:'Magerere Ernten, Überfälle und Krankheiten. Stirbt dein Haus ohne Erben, ist das Spiel vorbei.',ernte:0.96,wetter:[.11,.31,.65,.9],schwund:0.09,pech:1.3,bau:1.05,hof:1.1,wehr:0.045,raub:.16,ab:1707,angriff:.25,erben:1,kind:.05,krank:0.01,seuche:0.08,wunde:.08,mord:.05,schuld:3,traege:0.38},
+ {n:'Eiserne Zeiten',g:'Schwer',t:'Hunger, Krieg und Verrat. Nur ein Erbe, und schon zwei Jahre Schulden kosten dich das Land.',ernte:0.94,wetter:[.12,.33,.67,.9],schwund:0.1,pech:1.6,bau:1.05,hof:1.2,wehr:0.055,raub:0.22,ab:1705,angriff:.4,erben:1,kind:0.03,krank:0.015,seuche:.12,wunde:.15,mord:.12,schuld:2,traege:0.25}];
+let ST=STUFEN[0];
+const setzeStufe=n=>{ST=STUFEN[n]||STUFEN[0]};
+// Was man für den jeweils nächsten Titel braucht
+const ZIEL=[null,
+ {pop:1150,land:1500,market:1},
+ {pop:1500,land:2000,market:2,mill:1,work:2},
+ {pop:1900,land:2700,market:3,mill:2,palace:1,work:3},
+ {pop:2400,land:3500,market:4,mill:3,palace:2,dome:1,work:4,wissen:1},
+ {pop:3000,land:4500,market:6,mill:4,palace:3,dome:2,work:5,master:1,wissen:2,kultur:1,ansehen:20},
+ {pop:3800,land:5800,market:8,mill:5,palace:5,dome:4,master:3,wissen:4,kultur:2,ansehen:40},
+ {pop:4800,land:7500,market:10,mill:7,palace:6,dome:6,master:5,wissen:6,kultur:3,ansehen:65}];
+const NAME={pop:'Einwohner',land:'Hektar Land',market:'Märkte',mill:'Mühlen',palace:'Schlossbau',dome:'Dombau',work:'Werkstätten',master:'Meisterbetriebe',wissen:'Entdeckungen',kultur:'Kulturhäuser',ansehen:'Ansehen'};
+// Truppen: w = Kampfwert, c = Anwerben, s = Sold im Jahr, k = zusätzliches Korn, r = nötiger Rang, gut = schlägt diese Truppe
+const TR={inf:{n:'Infanterie',d:'Infanterie',w:1,c:6,s:2.5,k:0,r:0,gut:'rei'},bog:{n:'Bogenschützen',d:'Bogenschützen',w:1.2,c:9,s:3.2,k:0,r:2,gut:'inf'},rei:{n:'Reiter',d:'Reitern',w:1.6,c:15,s:4.5,k:2,r:3,gut:'bog'}},TK=Object.keys(TR),schlaegt=k=>TK.find(x=>TR[x].gut===k);
+// Hält die Aufteilung passend zur Gesamtzahl p.army, auch bei alten Spielständen und Ereignissen
+function truppen(p){const t=p.tr||(p.tr={inf:p.army,bog:0,rei:0});TK.forEach(k=>t[k]=Math.max(0,Math.round(+t[k]||0)));let d=p.army-TK.reduce((a,k)=>a+t[k],0);if(d>0)t.inf+=d;else for(const k of[...TK].sort((a,b)=>t[b]-t[a])){const n=Math.min(t[k],-d);t[k]-=n;d+=n;if(d>=0)break}return t}
+const anteil=t=>{const g=TK.reduce((a,k)=>a+t[k]*TR[k].w,0)||1;return Object.fromEntries(TK.map(k=>[k,t[k]*TR[k].w/g]))},haupt=t=>[...TK].sort((a,b)=>t[b]*TR[b].w-t[a]*TR[a].w)[0];
+const wucht=(k,g)=>g?1+.45*g[TR[k].gut]-.35*g[schlaegt(k)]:1;
+// Kampfkraft einer Truppe gegen die Aufstellung g des Gegners
+const kraft=(t,g)=>TK.reduce((a,k)=>a+t[k]*TR[k].w*wucht(k,g),0),soldSumme=p=>{const t=truppen(p);return TK.reduce((a,k)=>a+t[k]*TR[k].s,0)};
+// Herrscherhaus. Eigenschaften gelten ab 16 Jahren, nz = nicht als Erziehungsziel wählbar
+const ZUG={sparsam:{n:'sparsam',t:'Hof, Heer und Unterhalt kosten 15 % weniger'},krieger:{n:'kriegerisch',t:'Heer 15 % stärker, Stimmung −2'},beliebt:{n:'beliebt',t:'Stimmung +5'},gelehrt:{n:'gelehrt',t:'+2 Wissen im Jahr'},redner:{n:'redegewandt',t:'Geschenke wirken 30 % stärker'},bauherr:{n:'baulustig',t:'Alle Bauten 6 % günstiger'},geizig:{n:'geizig',t:'Kopfsteuer +6 %, Stimmung −4',nz:1},kraenk:{n:'kränklich',t:'Todesrisiko fast doppelt so hoch',nz:1}},ZK=Object.keys(ZUG);
+const zug=(p,k)=>p.zug===k&&p.age>=16,guenst=p=>(kann(p,'bau')?.92:1)*(zug(p,'bauherr')?.94:1);
+// Hofämter: r = nötiger Rang, c = Lohn im Jahr
+const AMT={arzt:{n:'Leibarzt',r:0,c:p=>120+p.rank*50,t:'Halbiert das Todesrisiko, außer bei Verschwörern.'},erzieher:{n:'Erzieher',r:2,c:p=>90+p.rank*20,t:'Du bestimmst, welche Stärke deine Kinder entwickeln.'},wache:{n:'Leibwache',r:3,c:p=>140+p.rank*35,t:'Verschwörer kommen kaum noch an dich heran.'},schatz:{n:'Schatzmeister',r:4,c:p=>60+p.rank*15,t:'Hof, Heer und Unterhalt kosten 25 % weniger. Selten greift er selbst in die Kasse.'},kanzler:{n:'Kanzler',r:5,c:p=>140+p.rank*20,t:'Geschenke wirken 35 % stärker, Beziehungen kühlen langsamer ab.'}},AK=Object.keys(AMT);
+const amt=(p,k)=>!!p[k]&&p.rank>=AMT[k].r,lohn=p=>AK.reduce((a,k)=>a+(amt(p,k)?AMT[k].c(p):0),0),JUWEL={r:6,c:4000};
+function juwelen(p){if(p.juwelen||p.rank<JUWEL.r||p.gold<JUWEL.c)return false;p.gold-=JUWEL.c;return p.juwelen=true}
+const KN=[['Karl','Ludwig','Heinrich','Philipp','Georg','Wilhelm','Moritz','Johann','Ernst','Rudolf'],['Anna','Charlotte','Elisabeth','Luise','Amalie','Katharina','Margarete','Henriette','Wilhelmine','Clara']];
+const wahl=L=>L[Math.floor(Math.random()*L.length)],gesichert=()=>ST.erben>=99;
+let kindId=1;
+function neuesKind(p,rel,alter,f){if(f===undefined)f=Math.random()<.5;const da=p.kinder.map(c=>c.n),L=KN[f?1:0].filter(n=>!da.includes(n)&&n!==p.name),n=!!f===!!p.f&&!da.includes(p.name)&&rel===undefined?p.name:wahl(L.length?L:KN[f?1:0]);
+ kindId=Math.max(kindId,...p.kinder.map(c=>c.id||0))+1;const c={id:kindId,n,f:!!f,a:alter||0,rel:rel||'',z:alter>=12?wahl(ZK):''};p.kinder.push(c);return c}
+// Ergänzt alles, was älteren Spielständen fehlt
+function hausInit(p){if(!p.zug||!ZUG[p.zug])p.zug=wahl(ZK.filter(k=>!ZUG[k].nz));if(!p.ahnen)p.ahnen={[p.name]:p.nr||1};if(!Array.isArray(p.kinder)){p.kinder=[];if(!p.bot){const n=clamp(p.erben>=99||p.erben===undefined?1:p.erben,0,3);for(let i=0;i<n;i++)neuesKind(p,p.age<34?'g':'',p.age<34?R(rnd(8,15)):R(rnd(3,p.age-18)))}}delete p.erben;return p}
+const folge=p=>{const k=p.kinder||[];return k.find(c=>c.id===p.erbe)||[...k].sort((a,b)=>b.a-a.a)[0]},verwandt=c=>c.rel==='g'?(c.f?'Schwester':'Bruder'):c.f?'Tochter':'Sohn';
+// Diplomatie: drei fremde Höfe und alle Mitspieler ('h' + Nummer). bez = Beziehung 0 bis 100, bund = Vertrag, ehe = Hochzeit
+const HOF={see:{n:'Hafenrepublik Seebrück',t:'Handelsvertrag: Märkte bringen 15 % mehr',c:'#5fb3c4'},veit:{n:'Fürstbistum Sankt Veit',t:'Segen: Stimmung +4',c:'#fff0d8'},nord:{n:'Königreich Nordmark',t:'Schutzbund: halb so viele Überfälle, Verteidigung +15 %',c:'#8f7ad0'}},HOFK=Object.keys(HOF);
+const dip=p=>p.dip||(p.dip={ans:0,bez:{},bund:{},ehe:{},getan:{}}),bez=(p,k)=>dip(p).bez[k]??30,bund=(p,k)=>!!dip(p).bund[k];
+const gegen=(G,k)=>k[0]==='h'?G.players[+k.slice(1)]:null,ich=(G,p)=>'h'+G.players.indexOf(p);
+const partner=(G,p)=>[...HOFK,...G.players.map((q,i)=>q!==p&&q.alive?'h'+i:'').filter(Boolean)];
+function setzBez(G,p,k,v){v=clamp(R(v),0,100);dip(p).bez[k]=v;const q=gegen(G,k);if(q)dip(q).bez[ich(G,p)]=v}
+function setzBund(G,p,k,an){const q=gegen(G,k);if(an){dip(p).bund[k]=true;if(q)dip(q).bund[ich(G,p)]=true}else{delete dip(p).bund[k];if(q)delete dip(q).bund[ich(G,p)]}}
+const gabeK=p=>120+p.rank*30,ballK=p=>300+p.rank*70,eheK=p=>400+p.rank*60;
+const ansJahr=p=>Object.keys(dip(p).bund).length*2+Object.keys(dip(p).ehe).length+(p.juwelen?4:0),ruhm=(p,n)=>{dip(p).ans=clamp(dip(p).ans+n,0,100)};
+function geschenk(G,p,k){if(dip(p).getan[k]||p.gold<gabeK(p))return false;p.gold-=gabeK(p);dip(p).getan[k]=true;setzBez(G,p,k,bez(p,k)+rnd(12,20)*(amt(p,'kanzler')?1.35:1)*(zug(p,'redner')?1.3:1));ruhm(p,1);return true}
+function schliesse(G,p,k){if(bund(p,k)||bez(p,k)<60)return false;setzBund(G,p,k,true);ruhm(p,3);const q=gegen(G,k);if(q)q.news.push(`${titel(p)} ${voll(p)} ist jetzt mit dir verbündet.`);return true}
+// wer = 'ich' oder die Nummer eines Kindes ab 16. Ein verheiratetes Kind verlässt das Haus
+const freier=p=>[...(!p.gatte&&p.age>=16?['ich']:[]),...(p.kinder||[]).filter(c=>c.a>=16).map(c=>c.id)];
+function heirat(G,p,k,wer){if(dip(p).ehe[k]||bez(p,k)<75||p.gold<eheK(p)||!freier(p).includes(wer))return false;p.gold-=eheK(p);dip(p).ehe[k]=true;if(wer==='ich')p.gatte=gegen(G,k)?voll(gegen(G,k)):HOF[k].n;else p.kinder=p.kinder.filter(c=>c.id!==wer);p.mood=clamp(p.mood+4,0,100);ruhm(p,8);return true}
+function hofball(p){if(dip(p).getan.ball||p.gold<ballK(p))return false;p.gold-=ballK(p);dip(p).getan.ball=true;ruhm(p,5);p.mood=clamp(p.mood+2,0,100);return true}
+const abwehrG=(G,p,g)=>abwehr(p,g)+Object.keys(dip(p).bund).reduce((a,k)=>{const q=gegen(G,k);return a+(q&&q.alive?q.army*.3:0)},0);
+// Wissen: Bildungshäuser bringen jedes Jahr Wissen, damit bezahlt man Entdeckungen. Kulturhäuser heben die Stimmung
+const BILD=[{n:'Schule',c:500,wp:2,braucht:'1.200 Einwohner',ok:p=>p.pop>=1200},{n:'Bibliothek',c:900,wp:3,ok:()=>true},{n:'Universität',c:1500,wp:4,braucht:'2.500 Einwohner',ok:p=>p.pop>=2500}];
+const KUNST=[{n:'Theater',c:600,braucht:'1.500 Einwohner',ok:p=>p.pop>=1500,t:'Stimmung +2'},{n:'Hofkapelle',c:900,ok:()=>true,t:'Stimmung +2'},{n:'Kunstsammlung',c:1300,ok:()=>true,t:'Stimmung +2 und 90 Taler von Besuchern im Jahr'}];
+const ERK={feld:{n:'Dreifelderwirtschaft',c:8,t:'Ernte +6 %'},luft:{n:'Belüftete Speicher',c:8,t:'Nur noch halb so viel Korn verdirbt'},stern:{n:'Sternkunde',c:10,t:'Die Bauernregel stimmt immer'},buch:{n:'Buchführung',c:12,t:'Kopfsteuer und Zölle bringen 8 % mehr'},heil:{n:'Heilkunde',c:12,t:'Jede zweite Seuche wird verhindert, Todesrisiko sinkt um ein Viertel'},bau:{n:'Baukunst',c:16,t:'Alle Bauten kosten 8 % weniger'},wall:{n:'Festungsbau',c:16,t:'Verteidigung +20 %, für die Grenze reichen weniger Soldaten'},recht:{n:'Rechtslehre',c:18,t:'Stimmung +4'}};
+const EK=Object.keys(ERK),kann=(p,k)=>!!(p.erk&&p.erk[k]),wissenJahr=p=>BILD.slice(0,p.bild||0).reduce((a,b)=>a+b.wp,0)+(zug(p,'gelehrt')?2:0);
+const hausKosten=(p,L,n)=>R(L[n].c*ST.bau*guenst(p));
+function stifte(p,art){const L=art==='bild'?BILD:KUNST,n=p[art]||0;if(n>2||!L[n].ok(p))return false;const c=hausKosten(p,L,n);if(p.gold<c)return false;p.gold-=c;p[art]=n+1;return true}
+function entdecke(p,k){if(kann(p,k)||(p.wp||0)<ERK[k].c)return false;p.wp-=ERK[k].c;p.erk=p.erk||{};p.erk[k]=true;return true}
+// Handwerk: Stufe 0 (keine) bis 3 (Meister). je = Wirkung je Stufe, braucht/ok = Voraussetzung
+const STUFE_N=['','Lehrling','Geselle','Meister'],HAND_VOLK=35;
+const HAND={
+ back:{n:'Bäckerei',je:.04,braucht:'eine Mühle',ok:p=>p.mill>0,t:l=>`Das Volk braucht ${l*4} % weniger Korn.`},
+ brau:{n:'Brauerei',je:3,braucht:'einen Markt',ok:p=>p.market>0,t:l=>`Stimmung +${l*3}, verbraucht dafür ${(l*1.5).toLocaleString('de-DE')} Sack Korn je 100 Einwohner.`},
+ schmied:{n:'Schmiede',je:.1,braucht:'20 Soldaten',ok:p=>p.army>=20,t:l=>`Dein Heer kämpft ${l*10} % stärker.`},
+ weber:{n:'Weberei',je:70,braucht:'zwei Märkte',ok:p=>p.market>1,t:l=>`Bringt ${l*70} Taler im Jahr.`},
+ stein:{n:'Steinmetz',je:.07,braucht:'einen Bauabschnitt am Schloss',ok:p=>p.palace>0,t:l=>`Schloss und Dom kosten ${l*7} % weniger.`}};
+const hw=(p,k)=>(p.craft&&p.craft[k])||0,HK=Object.keys(HAND),handSumme=p=>HK.reduce((a,k)=>a+hw(p,k),0);
+const handKosten=(p,k)=>R([400,700,1000][Math.min(2,hw(p,k))]*ST.bau);
+// Stand eines Titelziels, auch für die abgeleiteten Werte Werkstätten und Meisterbetriebe
+const wert=(p,k)=>k==='work'?HK.filter(h=>hw(p,h)>0).length:k==='master'?HK.filter(h=>hw(p,h)>2).length:k==='wissen'?EK.filter(e=>kann(p,e)).length:k==='kultur'?p.kunst||0:k==='ansehen'?dip(p).ans:p[k];
+const kannHand=(p,k)=>hw(p,k)<3&&!(p.lern&&p.lern[k])&&(hw(p,k)>0||HAND[k].ok(p));
+function lehre(p,k){const c=handKosten(p,k);if(!kannHand(p,k)||p.gold<c)return false;p.gold-=c;p.craft=p.craft||{};p.craft[k]=hw(p,k)+1;p.lern=p.lern||{};p.lern[k]=true;return true}
+const BAU={market:{n:'Markt',max:12,cost:p=>R((700+p.market*60)*ST.bau*guenst(p)),t:'Bringt jedes Jahr Einnahmen, solange 300 Einwohner je Markt da sind.'},
+ mill:{n:'Mühle',max:8,cost:p=>R((900+p.mill*100)*ST.bau*guenst(p)),t:'Hebt die Ernte um 4 % und bringt Mahlgeld.'},
+ palace:{n:'Schloss',max:6,cost:p=>R((1800+p.palace*500)*ST.bau*guenst(p)*(1-hw(p,'stein')*HAND.stein.je)),t:'Nötig für hohe Titel. Unterhalt 40 Taler je Bauabschnitt.'},
+ dome:{n:'Dom',max:6,cost:p=>R((2000+p.dome*550)*ST.bau*guenst(p)*(1-hw(p,'stein')*HAND.stein.je)),t:'Hebt die Stimmung um 2 und mildert Seuchen. Unterhalt 40 Taler je Bauabschnitt.'}};
+const RECHT=[['Milde',0,5],['Gerecht',.06,0],['Streng',.16,-8],['Hart',.3,-20]];
+const WETTER=[['Missernte',.65],['Magere Ernte',1.15],['Ordentliche Ernte',1.65],['Gute Ernte',2.05],['Rekordernte',2.5]];
+const OMEN=['Die Bauern fürchten Frost und Hagel.','Der Frühling lässt auf sich warten.','Das Wetter gibt sich unauffällig.','Die Störche sind früh zurück.','Die Alten schwören auf ein goldenes Jahr.'];
+const FARBE=['#d23b26','#2b62b8','#7a3f9d','#d98a12'];
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),R=Math.round,F=v=>R(v).toLocaleString('de-DE');
+const titel=p=>TITEL[p.rank][p.f?1:0],voll=p=>p.name+(p.nr>1?' '+['','','II','III','IV','V','VI','VII','VIII','IX'][Math.min(9,p.nr)]+'.':'')+(p.zu?' '+p.zu:'');
+function neuSpieler(d,i){return hausInit({name:d.name,zu:d.zu||'',arms:d.arms||'',f:d.f,bot:d.bot,col:FARBE[i],rank:0,age:R(rnd(19,25)),land:1300,pop:1000,grain:2100,gold:1500,market:0,mill:0,palace:0,dome:0,army:0,mood:60,tax:18,toll:10,law:1,ration:110,nr:1,arzt:false,debt:0,alive:true,war:false,news:[],hist:[],weather:2})}
+function neuesSpiel(liste,stufe){setzeStufe(stufe);const G={v:1,stufe:stufe||0,year:1700,turn:0,phase:'plan',players:liste.map(neuSpieler),tab:'korn'};neuesJahr(G);return G}
+function neuesJahr(G){
+ const r=Math.random();G.weather=ST.wetter.filter(x=>r>=x).length;
+ G.omen=Math.random()<.65?G.weather:Math.floor(rnd(0,5));
+ G.price=+clamp((G.lastW===undefined?1:[1.6,1.25,1,.85,.7][G.lastW])*rnd(.85,1.2),.5,2).toFixed(2);
+ G.landPrice=+rnd(3.4,5.6).toFixed(1);
+ {const h=wahl(TK),m={inf:.2,bog:.2,rei:.2};m[h]=.6;G.bmix=m}
+ G.border=R(45+(G.year-1700)*9*rnd(.85,1.15));
+}
+const maxPop=p=>p.land*1.1;
+const raeuber=p=>Math.ceil(p.pop*.03/staerke(p)/(kann(p,'wall')?1.2:1)),grenzwehr=p=>Math.ceil(p.pop*ST.wehr/staerke(p)/(kann(p,'wall')?1.2:1));
+// Todesrisiken des Herrschers in diesem Jahr: [Ursache, Wahrscheinlichkeit]. Der Leibarzt halbiert alles außer Attentaten
+function gefahren(p,seuche){const h=(amt(p,'arzt')?.5:1)*(kann(p,'heil')?.75:1)*(zug(p,'kraenk')?1.8:1),L=[];
+ if(p.age>48)L.push(['alt',(p.age-46)*.007*h]);if(ST.krank)L.push(['krank',ST.krank*(p.age>35?1.6:1)*h]);
+ if(seuche&&ST.seuche)L.push(['seuche',ST.seuche*h]);if(p.wunde&&ST.wunde)L.push(['wunde',ST.wunde*h]);if(p.mood<30&&ST.mord)L.push(['mord',ST.mord*(amt(p,'wache')?.15:1)]);return L}
+const TODE={alt:'an Altersschwäche',krank:'an einem Fieber',seuche:'an der Seuche',wunde:'an den Wunden des verlorenen Feldzugs',mord:'durch die Hand eines Verschwörers'};
+const bedarf=p=>R((p.pop+p.army+truppen(p).rei*TR.rei.k)*(1-hw(p,'back')*HAND.back.je));
+const schwund=p=>ST.schwund*(kann(p,'luft')?.5:1),brauKorn=p=>R(p.pop*.015*hw(p,'brau')),staerke=p=>(1+hw(p,'schmied')*HAND.schmied.je)*(zug(p,'krieger')?1.15:1),abwehr=(p,g)=>(kraft(truppen(p),g)*1.15*staerke(p)+p.pop*.02)*(kann(p,'wall')?1.2:1)*(bund(p,'nord')?1.15:1);
+const felder=p=>Math.max(0,Math.min(p.land,(p.pop-handSumme(p)*HAND_VOLK)*1.5));
+function einnahmen(p){
+ const mehr=kann(p,'buch')?1.08:1,steuer=p.pop*p.tax/100*1.5*mehr*(zug(p,'geizig')?1.06:1), zoll=p.pop*p.toll/100*.7*mehr, kunst=(p.kunst||0)>2?90:0, bus=p.pop*RECHT[p.law][1];
+ const markt=Math.min(p.market,p.pop/300)*150*(1-p.toll/60)*(bund(p,'see')?1.15:1), muehle=p.mill*70;
+ const sp=(amt(p,'schatz')?.75:1)*(zug(p,'sparsam')?.85:1),sold=soldSumme(p)*sp, bau=((p.palace+p.dome)*40+((p.bild||0)+(p.kunst||0))*30)*sp, hof=(80+p.rank*60)*ST.hof*sp*(p.age<16?1.4:1), arzt=lohn(p), weber=hw(p,'weber')*HAND.weber.je;
+ return{weber,kunst,steuer,zoll,bus,markt,muehle,sold,bau,hof,arzt,sum:weber+kunst+steuer+zoll+bus+markt+muehle-sold-bau-hof-arzt};
+}
+function zielStimmung(p){const r=p.ration/100;return clamp(66+(r<1?(r-1)*110:Math.min(r-1,.6)*35)-Math.max(0,p.tax-8)*1.15-p.toll*.35+RECHT[p.law][2]+p.dome*2+hw(p,'brau')*HAND.brau.je+(p.kunst||0)*2+(kann(p,'recht')?4:0)+(bund(p,'veit')?4:0)+(zug(p,'beliebt')?5:zug(p,'krieger')?-2:zug(p,'geizig')?-4:0),0,100)}
+// Was eine Ration r (1 = satt) in diesem Jahr mit Stimmung und Volk macht. Vorschau und Jahresende rechnen beide hiermit.
+function volk(p,r){
+ const soll=p.ration;p.ration=r*100;const mood=p.mood+(zielStimmung(p)-p.mood)*.6;p.ration=soll;const eng=p.pop/maxPop(p);
+ return{mood,born:R(p.pop*(.04+clamp(r-1,0,.6)*.07)),dead:R(p.pop*(.022+(r<1?(1-r)*.38:0))),move:R(p.pop*((mood-45)/50*.045-(eng>1?(eng-1)*.5:0)))};
+}
+function ernte(p,w){return felder(p)*(kann(p,'feld')?1.06:1)*ST.ernte*WETTER[w][1]*(1+p.mill*.04)}
+function fehlt(p){const z=ZIEL[p.rank+1];return z?Object.keys(z).filter(k=>wert(p,k)<z[k]):[]}
+function kaufKorn(G,p,n){n=clamp(R(n),0,Math.floor(p.gold/G.price));p.gold-=n*G.price;p.grain+=n}
+function verkaufKorn(G,p,n){n=clamp(R(n),0,p.grain);p.grain-=n;p.gold+=n*G.price*.95}
+function kaufLand(G,p,n){if(n>0){n=Math.min(n,Math.floor(p.gold/G.landPrice));if(n<=0)return;p.gold-=n*G.landPrice}else{n=-Math.min(-n,p.land-500);if(n>=0)return;p.gold-=n*G.landPrice*.75}p.land+=n}
+function baue(p,k){const b=BAU[k],c=b.cost(p);if(p[k]<b.max&&p.gold>=c){p.gold-=c;p[k]++;return true}}
+const heerMax=p=>Math.floor(p.pop*.15);
+function werbe(p,n,art='inf'){const x=TR[art];if(p.rank<x.r)return;const t=truppen(p);n=Math.min(n,heerMax(p)-p.army,Math.floor(p.gold/x.c));if(n>0){p.gold-=n*x.c;p.army+=n;t[art]+=n;p.pop-=n}}
+function entlasse(p,n,art){const t=truppen(p);art=art||haupt(t);n=Math.min(n,t[art]);t[art]-=n;p.army-=n;p.pop+=n}
+const grenzer=G=>{const m=G.bmix||(G.bmix={inf:.6,bog:.2,rei:.2});return Object.fromEntries(TK.map(k=>[k,Math.round(G.border*m[k]*.85)]))};
+const feind=(G,t)=>t?truppen(t):grenzer(G);
+// Mittlere Kampfkraft beider Seiten, ohne das Glück der Schlacht
+function kraefte(G,p,t){const e=truppen(p),f=feind(G,t),ge=anteil(e),gf=anteil(f);return[kraft(e,gf)*staerke(p),t?abwehrG(G,t,ge):kraft(f,ge)]}
+function chance(G,p,t){const[a,d]=kraefte(G,p,t);let n=0;for(let i=0;i<20;i++)for(let j=0;j<20;j++)if(a*(.775+i*.0237)>d*(.775+j*.0237))n++;return n/400}
+const spionK=p=>40+p.rank*15,zielNr=(G,t)=>t?'h'+G.players.indexOf(t):'g',erkundet=(G,p,t)=>!!p.spion&&p.spion[zielNr(G,t)]===G.year;
+function spaehe(G,p,t){if(erkundet(G,p,t)||p.gold<spionK(p))return false;p.gold-=spionK(p);p.spion=p.spion||{};p.spion[zielNr(G,t)]=G.year;return true}
+// Verluste treffen vor allem die Truppen, die gegen diesen Gegner schlecht stehen
+function falle(p,n,g){const t=truppen(p),v={inf:0,bog:0,rei:0};n=Math.min(n,p.army);const w=TK.map(k=>t[k]/wucht(k,g)),sum=w.reduce((a,b)=>a+b,0)||1;TK.forEach((k,i)=>{v[k]=Math.min(t[k],Math.round(n*w[i]/sum));t[k]-=v[k];p.army-=v[k]});return v}
+// t = Gegner oder null für das Grenzland
+function angriff(G,p,t){
+ p.war=true;if(t){const k='h'+G.players.indexOf(t);ruhm(p,-8);setzBez(G,p,k,bez(p,k)-40);if(bund(p,k)){setzBund(G,p,k,false);ruhm(p,-12)}}
+ const e0={...truppen(p)},f0={...feind(G,t)},ge=anteil(e0),gf=anteil(f0),[ka,kd]=kraefte(G,p,t),def=kd,a=ka*rnd(.75,1.25),d=def*rnd(.75,1.25),win=a>d;
+ const la=R(p.army*(win?clamp(d/a*.45,.08,.45):.6)),ld=t?R(t.army*(win?.55:clamp(a/d*.4,.05,.4))):0;
+ const va=falle(p,la,gf),vd=t?falle(t,ld,ge):null;let land=0,beute=0;
+ if(win){land=t?R(t.land*rnd(.06,.11)):R(rnd(120,260));p.land+=land;if(t){t.land-=land;beute=R(Math.max(0,t.gold)*.12);t.gold-=beute}else beute=R(rnd(80,300));p.gold+=beute;p.mood=clamp(p.mood+4,0,100)}
+ else{p.wunde=true;p.mood=clamp(p.mood-8,0,100);if(!t){land=R(p.land*.02);p.land-=land}}
+ if(t){t.news.push(win?`${titel(p)} ${voll(p)} ist, vor allem mit ${TR[haupt(e0)].d}, einmarschiert und hat ${F(land)} Hektar und ${F(beute)} Taler erbeutet.`:`Dein Heer hat den Angriff von ${titel(p)} ${voll(p)} abgewehrt.`)}
+ const held=[...TK].sort((x,y)=>(e0[y]*TR[y].w*wucht(y,gf))-(e0[x]*TR[x].w*wucht(x,gf)))[0],gegner=[...TK].sort((x,y)=>(f0[y]*TR[y].w*wucht(y,ge))-(f0[x]*TR[x].w*wucht(x,ge)))[0];
+ return{win,la:TK.reduce((a,k)=>a+va[k],0),ld,land,beute,e0,f0,va,vd,held,gegner,ka:R(ka),kd:R(kd),passt:wucht(held,gf),droht:wucht(gegner,ge)};
+}
+// Entscheidungen zu Jahresbeginn: [Titel, Text, [Knopf, Wirkung, Ergebnis], [Knopf, Wirkung, Ergebnis]]
+const FRAGEN=[
+ ['Fahrende Händler','Ein Wagenzug bietet 250 Taler, wenn er ohne Kontrolle durchziehen darf. Im Dorf redet man von Schmuggel.',['Geld annehmen',p=>{p.gold+=250;p.mood-=5},'250 Taler, aber das Volk murrt.'],['Wagen durchsuchen',p=>{p.mood+=5},'Das Volk lobt deine Strenge.']],
+ ['Flüchtlinge an der Grenze','Rund 80 Menschen bitten um Aufnahme. Sie bringen Arbeitskraft, aber auch Hunger mit.',['Aufnehmen',p=>{p.pop+=80;p.grain=Math.max(0,p.grain-100)},'80 neue Einwohner, 100 Sack Korn ausgegeben.'],['Abweisen',p=>{p.mood-=4},'Sie ziehen weiter. Manche schämen sich dafür.']],
+ ['Ein Baumeister auf Durchreise','Für 300 Taler entwässert er sumpfiges Land am Fluss.',['Beauftragen',p=>{p.gold-=300;p.land+=110},'110 Hektar gewonnen.'],['Ablehnen',()=>{},'Der Sumpf bleibt den Fröschen.']],
+ ['Das Erntefest','Die Dörfer wünschen sich ein großes Fest. Es kostet 200 Taler.',['Fest ausrichten',p=>{p.gold-=200;p.mood+=14},'Man singt noch wochenlang von dir.'],['Kein Geld dafür',p=>{p.mood-=6},'Die Enttäuschung ist groß.']],
+ ['Streit um den Bach','Müller und Bauern streiten ums Wasser. Wem gibst du recht?',['Den Müllern',p=>{p.gold+=60+p.mill*50;p.mood-=5},'Die Müller zeigen sich mit Talern erkenntlich.'],['Den Bauern',p=>{p.mood+=7},'Die Bauern sind zufrieden.']],
+ ['Ein Kornspekulant','Er kauft 500 Sack zum Anderthalbfachen des üblichen Preises.',['Verkaufen',p=>{const n=Math.min(500,p.grain);p.grain-=n;p.gold+=n*1.5},'Das Korn wechselt den Besitzer.'],['Behalten',()=>{},'Vorrat ist Vorrat.']],
+ ['Söldner ohne Herrn','Vierzig erfahrene Soldaten bieten für 150 Taler ihre Dienste an.',['Anwerben',p=>{p.gold-=150;p.army+=40},'40 Soldaten verstärken dein Heer.'],['Fortschicken',()=>{},'Sie ziehen weiter.']],
+ ['Eine gute Partie','Ein befreundetes Haus schlägt eine Hochzeit vor. Das Fest kostet 350 Taler und sichert die Nachfolge.',['Hochzeit feiern',p=>{p.gold-=350;p.mood+=8;p.gatte=p.gatte||'aus gutem Hause';neuesKind(p)},'Das ganze Land feiert mit. Bald darauf kommt ein Kind zur Welt.'],['Ablehnen',()=>{},'Das andere Haus nimmt es gelassen.']],
+ ['Bittgang zum Hof','Die Landpfarrer bitten um eine Spende von 180 Talern für die Armen.',['Spenden',p=>{p.gold-=180;p.mood+=11},'In allen Kirchen wird für dich gebetet.'],['Ablehnen',p=>{p.mood-=5},'Die nächste Predigt fällt kühl aus.']],
+ ['Ein Wandergeselle','Ein begabter Geselle auf der Walz bietet an, für 250 Taler in einer deiner Werkstätten zu unterrichten.',['Einstellen',p=>{p.gold-=250;const k=HK.filter(h=>hw(p,h)>0&&hw(p,h)<3).sort((a,b)=>hw(p,a)-hw(p,b))[0];if(k)p.craft[k]++;else p.mood+=8},'Er teilt sein ganzes Wissen. Das Handwerk im Land wird besser.'],['Weiterziehen lassen',()=>{},'Er schnürt sein Bündel und wandert weiter.']],
+ ['Ein Gelehrter am Tor','Ein vertriebener Gelehrter bittet um Aufnahme. Er bringt Truhen voller Schriften mit, braucht aber 200 Taler für seine Schulden.',['Aufnehmen',p=>{p.gold-=200;p.wp=(p.wp||0)+6},'Seine Schriften bringen dir 6 Wissen.'],['Fortschicken',()=>{},'Er zieht zum nächsten Hof.']]];
+function beginnZug(G,p){p.war=false;p.frage=Math.random()<.4?Math.floor(Math.random()*FRAGEN.length):null}
+function jahresende(G,p){
+ const b={year:G.year,ev:[...p.news],w:G.weather,pop0:p.pop,gold0:p.gold,grain0:p.grain};p.news=[];
+ // Wer die Bedingungen beim Beenden des Jahres erfüllt, wird sicher befördert, egal was danach passiert
+ const bereit=!fehlt(p).length;
+ // Volk ernähren
+ const need=bedarf(p),will=R(need*p.ration/100),got=Math.min(will,p.grain),r=got/need;p.grain-=got;b.food=got;b.bier=Math.min(p.grain,brauKorn(p));p.grain-=b.bier;p.lern={};
+ if(got<will)b.ev.push('Der Speicher war leer, bevor alle ihr Korn hatten.');
+ const v=volk(p,r);p.mood=v.mood;b.born=v.born;b.dead=v.dead;b.move=v.move;
+ // Ernte
+ const e=R(ernte(p,G.weather));b.harvest=e;p.grain+=e;b.rot=R(p.grain*schwund(p));p.grain-=b.rot;
+ // Geld
+ b.inc=einnahmen(p);p.gold+=b.inc.sum;
+ p.pop=Math.max(0,p.pop+b.born-b.dead+b.move);
+ // Zufälle
+ const z=Math.random()/ST.pech;let seuche=false;
+ if(z<.05&&kann(p,'heil')&&Math.random()<.5)b.ev.push('Eine Seuche zog heran, doch deine Ärzte haben sie eingedämmt.');
+ else if(z<.05){seuche=true;const n=R(p.pop*rnd(.06,.12)*(1-p.dome*.08));p.pop-=n;b.ev.push(`Eine Seuche hat ${F(n)} Menschen das Leben gekostet.`)}
+ else if(z<.11){const n=R(p.grain*rnd(.1,.2));p.grain-=n;b.ev.push(`Ratten im Speicher: ${F(n)} Sack Korn verloren.`)}
+ else if(z<.15&&p.market>1){p.market--;b.ev.push('Ein Feuer hat einen Markt zerstört.')}
+ else if(z<.2){const n=R(rnd(150,400));p.gold+=n;b.ev.push(`Bergleute sind auf Silber gestoßen: ${n} Taler.`)}
+ else if(z<.24){const n=R(p.land*.02);p.land-=n;b.ev.push(`Hochwasser hat ${F(n)} Hektar verschlungen.`)}
+ else if(z<.36&&G.year>1703&&p.army<raeuber(p)&&p.gold>300){const n=R(p.gold*rnd(.08,.16));p.gold-=n;b.ev.push(`Räuber haben ${F(n)} Taler geraubt. Mit einem Heer von ${F(raeuber(p))} Mann bleiben sie fern.`)}
+ if(ST.raub&&G.year>1703&&p.army<grenzwehr(p)&&Math.random()<ST.raub*(bund(p,'nord')?.5:1)){const n=R(p.land*rnd(.015,.035)),k=R(p.grain*rnd(.1,.22));p.land-=n;p.grain-=k;b.ev.push(`Reiter aus dem Grenzland sind eingefallen: ${F(n)} Hektar und ${F(k)} Sack Korn verloren. Mit ${F(grenzwehr(p))} Soldaten bleiben sie fern.`)}
+ if(p.mood<22&&Math.random()<.55){const n=R(Math.max(0,p.gold)*.25);p.gold-=n;if(p.market)p.market--;p.mood+=15;b.ev.push(`Aufstand! Die Menge hat geplündert: ${F(n)} Taler und ein Markt sind verloren.`)}
+ // Aufstieg
+ if(p.rank<7&&(bereit||!fehlt(p).length)){p.rank++;p.mood+=6;b.up=true}
+ // Alter und Erbfolge
+ // Beziehungen kühlen ab, Verträge laufen ohne Pflege aus
+ const dd=dip(p);dd.getan={};b.ans=ansJahr(p);ruhm(p,b.ans);for(const k of partner(G,p)){const v=bez(p,k);if(v>30)dd.bez[k]=Math.max(dd.ehe[k]?60:30,v-(amt(p,'kanzler')?1:3));else if(v<30)dd.bez[k]=v+2;if(dd.bund[k]&&dd.bez[k]<40&&(!p.bot||k[0]!=='h')){setzBund(G,p,k,false);b.ev.push(`Dein Vertrag mit ${gegen(G,k)?voll(gegen(G,k)):HOF[k].n} ist ausgelaufen, die Beziehung war zu kühl.`)}}
+ b.wp=wissenJahr(p);p.wp=(p.wp||0)+b.wp;
+ p.age++;const tod=p.rank<7&&gefahren(p,seuche).find(g=>Math.random()<g[1]);p.wunde=false;
+ if(!p.bot)for(const c of p.kinder){c.a++;if(c.a===12){const L=ZK.filter(k=>!ZUG[k].nz);c.z=amt(p,'erzieher')?(ZUG[c.ziel]?c.ziel:wahl(L)):wahl(ZK);b.ev.push(`${c.n} ist jetzt 12 Jahre alt und zeigt sich ${ZUG[c.z].n}.`)}}
+ if(amt(p,'schatz')&&!p.bot&&Math.random()<.05){const n=R(Math.max(0,p.gold)*.08);if(n>20){p.gold-=n;b.ev.push(`Dein Schatzmeister hat ${F(n)} Taler in die eigene Tasche gesteckt.`)}}
+ if(tod){b.heir=p.age;const wer=`${voll(p)} ist mit ${p.age} Jahren ${TODE[tod[0]]} gestorben.`,neu=p.bot?{n:p.name,f:p.f,a:R(rnd(18,26)),z:wahl(ZK)}:folge(p)||(gesichert()?{n:wahl(KN[p.f?1:0]),f:p.f,a:R(rnd(18,26)),z:wahl(ZK),fern:1}:null);
+  if(!neu){p.alive=false;b.out=wer+' Es gibt keinen Erben, dein Haus ist erloschen.'}
+  else{p.ahnen[p.name]=Math.max(p.ahnen[p.name]||0,p.nr||1);if(!p.bot){p.kinder=p.kinder.filter(c=>c.id!==neu.id);p.kinder.forEach(c=>c.rel='g')}p.name=neu.n;p.f=neu.f;p.age=neu.a;p.zug=neu.z||wahl(ZK);p.nr=p.ahnen[p.name]=(p.ahnen[p.name]||0)+1;p.gatte='';p.erbe=0;
+   const n=R(Math.max(0,p.gold)*.15);p.gold-=n;p.mood-=p.age<16?14:10;b.ev.push(`${wer} ${neu.fern?'Aus einer Seitenlinie übernimmt ':''}${voll(p)}${neu.fern?'':' übernimmt den Titel'}, ${p.age} Jahre alt${p.age<16?'. Bis zum 16. Geburtstag regiert ein Vormund':` und ${ZUG[p.zug].n}`}. Die Erbfolge kostet ${F(n)} Taler.${p.bot||gesichert()||p.kinder.length?'':' Es gibt jetzt keinen weiteren Erben!'}`)}}
+ else if(!p.bot&&p.age>17&&p.age<47&&p.kinder.length<4&&Math.random()<ST.kind*(p.kinder.length?1:2)*(p.gatte?1.8:.8)){const c=neuesKind(p);b.ev.push(`Ein Kind ist geboren: ${c.n}, ${c.f?'eine Tochter':'ein Sohn'}.`)}
+ p.mood=clamp(p.mood,0,100);p.gold=R(p.gold);p.land=R(p.land);p.pop=R(p.pop);p.weather=G.weather;
+ // Pleite erst nach Warnung
+ if(p.gold<0){p.debt++;if(p.debt>=ST.schuld){p.alive=false;b.out='Die Gläubiger haben nach '+(ST.schuld===2?'zwei':'drei')+' Jahren Schulden dein Land gepfändet.'}else b.ev.push(`Du hast Schulden. Bleibt das ${ST.schuld-p.debt===1?'noch ein Jahr':'noch zwei Jahre'} so, wird dein Land gepfändet.`)}else p.debt=0;
+ if(p.pop<200){p.alive=false;b.out='Es ist kaum noch jemand da, den du regieren könntest.'}
+ p.hist.push([G.year,p.pop,p.gold,p.land]);b.pop1=p.pop;b.gold1=p.gold;p.report=b;return b;
+}
+// tr: Anteil des Geldes, den Computergegner jedes Jahr verprassen. Größer = schwächer
+function botZug(G,p,tr=ST.traege){
+ if(p.frage!=null){const f=FRAGEN[p.frage];(p.gold>700?f[2]:f[3])[1](p);p.frage=null}
+ p.gold-=Math.max(0,p.gold-300)*tr;p.ration=140;p.tax=p.mood<42?14:20;p.toll=10;p.law=1;
+ const need=bedarf(p)*1.4;if(p.grain<need)kaufKorn(G,p,need-p.grain);if(p.grain>need*1.15)verkaufKorn(G,p,p.grain-need*1.15);
+ const got=p.grain/bedarf(p)*100;p.ration=clamp(R(got),50,140);
+ const z=ZIEL[Math.min(7,p.rank+1)],res=300;let guard=0;
+ while(guard++<30){
+  const heer=Math.max(.035,ST.wehr+.006);if(p.army<p.pop*(heer-.003)&&p.gold>res+200){const v=p.army,ri=G.players.filter(q=>q!==p&&q.alive&&q.army>0).sort((a,b)=>b.army-a.army)[0],ko=ri?schlaegt(haupt(truppen(ri))):'inf',art=Math.random()<.6&&p.rank>=TR[ko].r?ko:wahl(TK.filter(k=>p.rank>=TR[k].r));werbe(p,R(p.pop*heer-p.army)+2,art);if(p.army>v)continue}
+  if(p.land<Math.max(z.land,p.pop*1.35)&&p.gold>res+100*G.landPrice){kaufLand(G,p,100);continue}
+  if((z.ansehen||0)||p.rank>2){const d=dip(p),k=HOFK.find(k=>!bund(p,k)&&(bez(p,k)>=60||!d.getan[k]))||HOFK.find(k=>bund(p,k)&&bez(p,k)<49&&!d.getan[k]);
+   if(k&&schliesse(G,p,k))continue;if(k&&p.gold>res+gabeK(p)&&geschenk(G,p,k))continue;if((z.ansehen||0)>d.ans&&p.gold>res+ballK(p)&&hofball(p))continue}
+  const er=(z.wissen||0)>wert(p,'wissen')&&EK.filter(k=>!kann(p,k)).sort((a,b)=>ERK[a].c-ERK[b].c)[0];if(er&&entdecke(p,er))continue;
+  if(((z.wissen||0)||p.rank>1)&&(p.bild||0)<(p.rank>3?3:p.rank>2?2:1)&&p.gold>res+hausKosten(p,BILD,p.bild||0)&&stifte(p,'bild'))continue;
+  if((z.kultur||0)>(p.kunst||0)&&p.gold>res+hausKosten(p,KUNST,p.kunst||0)&&stifte(p,'kunst'))continue;
+  const hk=(z.work||0)>wert(p,'work')?HK.find(h=>!hw(p,h)&&kannHand(p,h)):(z.master||0)>wert(p,'master')?HK.filter(h=>kannHand(p,h)).sort((a,b)=>hw(p,b)-hw(p,a))[0]:null;
+  if(hk&&p.gold>res+handKosten(p,hk)&&lehre(p,hk))continue;
+  const k=['market','mill','palace','dome'].filter(k=>p[k]<(z[k]||0)).sort((a,b)=>BAU[a].cost(p)-BAU[b].cost(p))[0]||(p.market<p.pop/300-1?'market':null);
+  if(k&&p.gold>res+BAU[k].cost(p)){baue(p,k);continue}break}
+ const t=G.players.filter(q=>q!==p&&q.alive&&!bund(p,'h'+G.players.indexOf(q))&&(x=>x[1]<x[0]*.65)(kraefte(G,p,q)));
+ if(G.year>ST.ab&&t.length&&Math.random()<ST.angriff)angriff(G,p,t[0]);
+}
+//LOGIK-ENDE
+</script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='krone-und-korn-1';
+let G=null,trade=500,seen={},ask=null;
+const P=()=>G.players[G.turn],save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+const fin=()=>['report','handover','over'].includes(G.phase);
+/* ---------- Häuser und Wappen ---------- */
+// Jedes Haus: [Kürzel, Namenszusatz, Gruppe, Zeichnung]. Neue Häuser einfach unten anhängen.
+const WR='#c8281e',WB='#1f5aa8',WG='#f4c030',WW='#ffffff',WS='#1d1d24',WV='#2f7d46';
+const wbg=c=>`<path d="M0 0H100V116H0Z" fill="${c}"/>`,wst=(c,w,d)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,wf=(c,d)=>`<path d="${d}" fill="${c}"/>`;
+const krone=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-12 8L-15 -7L-7 0L0 -11L7 0L15 -7L12 8Z" fill="${c}"/><circle cx="-15" cy="-8" r="2.4" fill="${c}"/><circle cy="-12" r="2.6" fill="${c}"/><circle cx="15" cy="-8" r="2.4" fill="${c}"/></g>`;
+let wnr=0;
+const loeweF=c=>{const pf=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.6" fill="${c}"/>`+wst(c,2.4,`M${x-2} ${y-3}l-5 -3M${x-3} ${y}h-6M${x-2} ${y+3}l-5 3`);
+ let m='';for(let k=0;k<11;k++){const a=k/11*6.283;m+=`<circle cx="${(44+Math.cos(a)*10.5).toFixed(1)}" cy="${(33+Math.sin(a)*11).toFixed(1)}" r="4.8" fill="${c}"/>`}
+ return m+wf(c,'M44 20A13 13 0 1 1 43 20ZM40 24C32 22 25 27 24 33L30 35L25 38C27 43 35 44 42 42Z')+wf(c,'M35 44C44 38 58 40 62 52C65 62 75 66 75 79C75 92 57 94 54 82C52 72 38 68 35 56Z')
+ +wst(c,7.5,'M42 48L28 50L20 42')+pf(18,40)+wst(c,7.5,'M44 60L32 67L22 62')+pf(20,61)+wst(c,8.5,'M57 82L44 82L40 93')+wst(c,6.5,'M40 93L31 95')+pf(29,95)+wst(c,9,'M68 84L68 95L62 103')+wst(c,6.5,'M62 103L54 104')+pf(52,104)
+ +wst(c,4.4,'M72 74C90 76 86 60 80 52C74 43 82 36 84 28')+wf(c,'M84 32C76 26 80 17 87 12C88 18 94 22 90 29Z')};
+const loewe=(c,k)=>loeweF(c)+`<circle cx="35" cy="30" r="1.7" fill="${c===WS?WW:WS}"/>`+(k?krone(43,15,.62,k):'');
+const adler=(c,k)=>{let s='';for(const d of[1,-1]){const X=x=>50+d*x;s+=wf(c,`M${X(4)} 46C${X(14)} 40 ${X(18)} 28 ${X(26)} 24C${X(33)} 21 ${X(39)} 26 ${X(36)} 31L${X(34)} 50L${X(10)} 66Z`);[[40,38],[41,50],[38,62],[32,72],[24,78]].forEach((p,n)=>s+=wst(c,6.4,`M${X(14+n*-1)} ${42+n*4}L${X(p[0])} ${p[1]}`));s+=wst(c,4,`M${X(6)} 74L${X(16)} 88M${X(16)} 88l${d*7} 1M${X(16)} 88l${d*5} 6M${X(16)} 88l${-d} 7`)}
+ return s+wf(c,'M50 34C60 38 60 60 56 78L62 100L55 97L50 106L45 97L38 100L44 78C40 60 40 38 50 34Z')+wst(c,9,'M50 42C52 34 49 32 46 28')+wf(c,'M50 20C41 19 38 24 32 28L40 30C44 34 52 32 53 26Z')+wf(WG,'M38 24.5L29 28.5L38 30Z')+`<circle cx="44" cy="25" r="1.5" fill="${WG}"/>`+(k?krone(47,14,.55,k):'')};
+const lilie=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><path d="M0 -16C7 -8 6 0 2.5 4H-2.5C-6 0 -7 -8 0 -16Z"/>${[1,-1].map(d=>`<path transform="scale(${d} 1)" d="M3.5 4C3 -5 9 -11 14 -6C18 -1 13 5 9.5 2C11 -2 7 -2 7.5 4Z"/>`).join('')}<path d="M-8 4.5H8V7.5H-8ZM-2.5 8H2.5L5 13L0 17L-5 13ZM3.5 8H7L10 12L6 13ZM-3.5 8H-7L-10 12L-6 13Z"/></g>`;
+const rauten=(a,b,n,h,sch)=>{let s='';const b2=50/n;for(let i=-3;i<n+7;i++)for(let j=-1;j<9;j++){const x=i*2*b2,y=j*2*h;s+=wf(b,`M${x} ${y-h}L${x+b2} ${y}L${x} ${y+h}L${x-b2} ${y}Z`)}return wbg(a)+`<g transform="skewX(${sch?-16:0})">${s}</g>`};
+const HAUS_L=[
+ ['hessen','von Hessen',0,()=>{const n='wm'+(++wnr);let s='';for(let y=6;y<112;y+=13)s+=`<path d="M0 ${y+6.5}H100V${y+13}H0Z" fill="${WR}"/>`;return wbg(WB)+`<mask id="${n}">${loeweF('#fff')}</mask><g mask="url(#${n})">${wbg(WW)+s}</g><circle cx="35" cy="30" r="1.7" fill="${WS}"/>`+krone(43,15,.62,WG)}],
+ ['bayern','von Bayern',0,()=>rauten(WW,'#2f86cf',4,14,1)],
+ ['preussen','von Preußen',0,()=>wbg(WW)+adler(WS,WG)],
+ ['habsburg','von Habsburg',0,()=>wbg(WG)+loewe(WR,WB)],
+ ['oesterreich','von Österreich',0,()=>wbg(WR)+wf(WW,'M0 39H100V74H0Z')],
+ ['sachsen','von Sachsen',0,()=>{let s=wbg(WG);for(let y=0;y<116;y+=23)s+=wf(WS,`M0 ${y}H100V${y+11.5}H0Z`);s+=wst(WV,10,'M-4 14Q62 34 104 104');[[18,20],[36,31],[53,45],[68,61],[82,79]].forEach(p=>s+=`<g transform="translate(${p[0]} ${p[1]}) rotate(${25+p[0]*.4})">${wf(WV,'M-6 0L-7 -14L-2.5 -9L0 -17L2.5 -9L7 -14L6 0Z')}</g>`);return s}],
+ ['wuerttemberg','von Württemberg',0,()=>wbg(WG)+[34,60,86].map((y,i)=>`<g transform="translate(50 ${y}) scale(${[1,.94,.72][i]})">`+wst(WS,5,'M36 -4C10 6 -10 6 -36 -4')+wst(WS,4,'M-28 0L-31 -13M-13 4L-17 -12M2 4L-2 -12M16 3L13 -11')+`<ellipse cx="36" cy="-4" rx="4" ry="6" fill="${WS}"/></g>`).join('')],
+ ['baden','von Baden',0,()=>wbg(WG)+wf(WR,'M0 0H24L100 88V116H84L0 26Z')],
+ ['zollern','von Hohenzollern',0,()=>wbg(WW)+wf(WS,'M50 0H100V56H50ZM0 56H50V116H0Z')],
+ ['nassau','von Nassau',0,()=>{let s=wbg(WB);[[12,16],[62,14],[74,38],[10,76],[86,66],[24,22],[14,108],[84,92],[38,106],[76,106],[92,46]].forEach(p=>s+=wf(WG,`M${p[0]-2.5} ${p[1]-4}h5v8h-5z`));return s+loewe(WG)}],
+ ['savoyen','von Savoyen',0,()=>wbg(WR)+wf(WW,'M39 0H61V41H100V63H61V116H39V63H0V41H39Z')],
+ ['bourbon','von Bourbon',0,()=>wbg(WB)+lilie(29,34,1.15,WG)+lilie(71,34,1.15,WG)+lilie(50,77,1.25,WG)],
+ ['burgund','von Burgund',0,()=>{let s=wbg(WG);for(let k=-6;k<7;k+=2)s+=wf(WB,`M${k*18} 0h18L${k*18+134} 116h-18Z`);return s+`<path d="M6 6H94V62Q94 96 50 112Q6 96 6 62Z" fill="none" stroke="${WR}" stroke-width="19"/>`}],
+ ['medici','de’ Medici',0,()=>wbg(WG)+[[27,43],[73,43],[29,70],[71,70],[50,90]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="9.5" fill="${WR}"/><circle cx="${p[0]-3}" cy="${p[1]-3}" r="2.6" fill="#fff" opacity=".45"/>`).join('')+`<circle cx="50" cy="27" r="12" fill="${WB}"/>`+lilie(50,27,.5,WG)],
+ ['schweden','von Schweden',0,()=>wbg(WB)+krone(29,38,1.1,WG)+krone(71,38,1.1,WG)+krone(50,80,1.2,WG)],
+ ['grimaldi','Grimaldi',0,()=>rauten(WW,WR,4,16,0)],
+ ['tudor','Tudor',0,()=>{let s=wbg(WW)+wf(WV,'M50 0H100V116H50Z');const bl=(r,R1,c,o)=>[0,1,2,3,4].map(k=>{const a=(k*72+o)*Math.PI/180;return`<circle cx="${(50+Math.sin(a)*r).toFixed(1)}" cy="${(56-Math.cos(a)*r).toFixed(1)}" r="${R1}" fill="${c}" stroke="${WS}" stroke-width=".8"/>`}).join('');return s+[36,108,180,252,324].map(a=>`<path d="M50 22l5 12h-10z" fill="#1d5c31" transform="rotate(${a} 50 56)"/>`).join('')+bl(18,13,WR,0)+bl(9,8,WW,0)+`<circle cx="50" cy="56" r="6" fill="${WG}"/>`}],
+ ['eule','von Eulenhorst',1,()=>wbg('#5b3a86')+wf('#e9dff5','M26 30L36 34Q50 28 64 34L74 30L73 66Q72 94 50 100Q28 94 27 66Z')+wf('#b79bd6','M27 56Q36 60 38 92Q28 84 27 66ZM73 56Q64 60 62 92Q72 84 73 66Z')+`<circle cx="39" cy="47" r="10" fill="${WG}"/><circle cx="61" cy="47" r="10" fill="${WG}"/><circle cx="39" cy="47" r="4.6" fill="${WS}"/><circle cx="61" cy="47" r="4.6" fill="${WS}"/>`+wf('#e08a1e','M50 51L55 58L50 66L45 58Z')+wst('#8a66b4',2.4,'M43 74l3 4l4 -4l4 4l3 -4M44 84l3 4l3 -4l3 4l3 -4')],
+ ['turm','von Sturmwacht',1,()=>wbg('#173a5e')+wf('#ffe48f','M50 27L0 10V40ZM50 27L100 10V40Z')+wf(WW,'M41 36H59L65 92H35Z')+wf(WR,'M39.5 50H60.5L62 63H38ZM36.6 77H63.4L65 90H35Z')+wf('#ffcf4d','M43 22H57V35H43Z')+wf(WR,'M39 22L50 11L61 22Z')+wf('#0f2740','M37 34H63V38H37Z')+wf('#4fa9c4','M0 88Q12 80 25 88T50 88T75 88T100 88V116H0Z')+wf('#8fd0e2','M0 99Q12 92 25 99T50 99T75 99T100 99V116H0Z')],
+ ['berg','von Frostgipfel',1,()=>wbg('#7cc3cf')+wf('#2d5f7a','M-4 100L36 38L58 72L70 54L104 100V116H-4Z')+wf('#1f4861','M36 38L58 72L46 100H40Z')+wf(WW,'M36 38L51 61L43 58L37 67L31 58L22 60Z')+wf(WW,'M70 54L81 69L74 67L70 73L64 66L62 66Z')+wf(WG,'M70 14l4 9l10 1l-7.500 7l2 10l-8.500 -5l-8.500 5l2 -10l-7.500 -7l10 -1z')],
+ ['glut','von Glutheim',1,()=>wbg('#2b2430')+wf('#e2511f','M52 12C58 32 80 42 78 70C77 92 64 102 50 102C34 102 22 90 23 70C24 56 34 50 36 36C43 42 45 48 45 54C54 44 56 28 52 12Z')+wf('#f9b233','M52 46C54 60 66 64 65 80C64 92 57 98 50 98C41 98 35 90 36 80C37 72 43 70 44 62C48 65 49 69 49 72C53 66 54 56 52 46Z')+wf('#fff1b8','M50 74C52 80 57 82 56 89C55 95 45 95 44 89C43 83 49 80 50 74Z')],
+ ['hammer','von Eisenhag',1,()=>wbg('#4a5a52')+wf('#d8a94a','M0 88L50 70L100 88V116H0Z')+[1,-1].map(d=>`<g transform="translate(50 56) scale(${d} 1) rotate(38)"><rect x="-3.500" y="-28" width="7" height="68" rx="3" fill="#8a5a33"/><path d="M-17 -42H13L19 -35L13 -26H-17Z" fill="#dfe6ea"/><path d="M-17 -34H16L13 -26H-17Z" fill="#a9b6bd"/></g>`).join('')],
+ ['anker','von Ankerfurt',1,()=>wbg('#0f7d84')+wf('#eaf6f4','M50 0H100V116H50Z')+`<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="${WG}" stroke-width="7"><circle cx="50" cy="25" r="7.500"/><path d="M50 34V94M34 45H66M22 70Q26 94 50 95Q74 94 78 70M22 70L16 80M22 70L32 77M78 70L84 80M78 70L68 77"/></g>`],
+ ['biene','von Honigau',1,()=>{let s=wbg('#f2b632');[[20,18],[50,18],[80,18],[5,44],[95,44],[20,96],[80,96]].forEach(p=>s+=wst('#d9942a',3,`M${p[0]-15} ${p[1]-8}v16l15 9l15 -9v-16l-15 -9z`));return s+`<g fill="#fff" stroke="${WS}" stroke-width="2"><ellipse cx="28" cy="48" rx="20" ry="10" transform="rotate(24 28 48)"/><ellipse cx="72" cy="48" rx="20" ry="10" transform="rotate(-24 72 48)"/></g><circle cx="50" cy="35" r="9" fill="${WS}"/>`+wst(WS,2.600,'M46 28Q42 20 36 20M54 28Q58 20 64 20')+wf('#5a3413','M50 40C64 42 64 70 50 92C36 70 36 42 50 40Z')+wst('#ffdf80',5,'M42 54H58M42 65H58M45 76H55')}],
+ ['tor','von Schattentor',1,()=>wbg('#7a1f3d')+wf('#efe4d2','M16 40V30H26V36H36V30H46V36H54V30H64V36H74V30H84V40V98H16Z')+wf('#2a0c17','M34 98V68Q34 52 50 52Q66 52 66 68V98Z')+wst('#c9a24a',2.600,'M42 56V98M50 53V98M58 56V98M35 68H65M35 82H65')+wf('#c4b394','M16 40H84V44H16Z')]];
+const hausNr=id=>HAUS_L.find(h=>h[0]===id);
+function wappen(id,w,col){const h=hausNr(id),n='wc'+(++wnr),d='M6 6H94V62Q94 96 50 112Q6 96 6 62Z';
+ return`<svg viewBox="2 2 96 114" width="${w}" style="flex:none;display:block" aria-hidden="true"><clipPath id="${n}"><path d="${d}"/></clipPath><g clip-path="url(#${n})">${h?h[3]():wbg(col||WR)+krone(50,56,2,WW)}<path d="M50 0H100V116H50Z" fill="#000" opacity=".08"/></g><path d="${d}" fill="none" stroke="#14323a" stroke-width="7"/><path d="${d}" fill="none" stroke="#f3dfa6" stroke-width="3.500"/></svg>`}
+/* ---------- Landschaft ---------- */
+// Vorgerechnete Bilder in Ebenen: b/g = Goldene Stunde, b/m = Mondnacht. Jede Ausbaustufe ist ein eigenes Bild.
+// EB: Lage jeder Ebene im Bild von 1920 x 1080. ANK: Punkte für Rauch, Fahnen und Flügel im Raster 1600 x 900
+const EB={"g":{"land5":[0,0,1920,1080],"vorn5":[0,651,1534,307],"land0":[0,0,1920,1080],"land1":[0,0,1920,1080],"land2":[0,0,1920,1080],"land3":[0,0,1920,1080],"land4":[0,0,1920,1080],"burg0":[362,307,290,124],"burg1":[362,116,291,315],"burg2":[319,116,342,315],"burg3":[319,116,341,315],"burg4":[293,116,373,329],"burg5":[241,116,459,352],"burg6":[241,116,463,352],"dom1":[985,586,423,169],"dom2":[866,582,547,178],"dom3":[724,529,689,232],"dom4":[724,529,714,244],"hint1":[457,639,501,127],"hint2":[457,639,622,139],"hint3":[457,620,765,157],"hint4":[122,603,1100,174],"hint5":[122,573,1100,204],"hint6":[97,573,1125,203],"hint7":[0,542,1222,235],"hint8":[0,460,1222,317],"vorn0":[169,656,910,302],"vorn1":[169,656,1124,302],"vorn2":[25,656,1268,302],"vorn3":[25,656,1365,302],"vorn4":[0,651,1461,307],"vorn6":[0,646,1558,312],"vorn7":[0,646,1558,312],"vorn8":[0,645,1581,313],"markt1":[603,789,546,107],"markt2":[603,789,558,107],"markt3":[603,789,557,107],"markt4":[603,789,558,106],"muehl1":[49,526,141,163],"muehl2":[1634,590,139,115],"muehl4":[1757,657,112,157],"tent1":[0,944,576,136],"tent2":[0,944,576,136],"tent3":[0,939,558,141],"tent4":[0,939,646,141],"tent5":[0,925,646,155],"ship1":[1616,720,59,62],"akad1":[799,498,270,162],"akad2":[799,498,312,162],"akad3":[745,482,366,178],"thea1":[770,742,785,206],"thea2":[745,742,810,206],"thea3":[745,742,810,212],"w01":[0,847,334,157],"w02":[0,836,382,168],"w03":[0,828,382,184],"w11":[75,845,451,136],"w12":[75,845,499,138],"w13":[49,827,525,157],"w31":[697,841,453,119],"w32":[697,841,475,119],"w33":[697,822,475,141],"w41":[841,839,502,120],"w42":[841,839,525,121],"w43":[841,820,525,140],"dom5":[481,459,957,324],"dom6":[146,265,1292,518],"muehl3":[1827,527,93,98],"muehl5":[0,706,166,162],"muehl6":[1490,531,93,88],"w21":[409,852,309,137],"w22":[385,852,379,133],"w23":[385,832,379,154],"muehl7":[1561,519,234,106],"muehl8":[1513,834,204,139]},"m":{"land5":[0,0,1920,1080],"land0":[0,0,1920,1080],"land1":[0,0,1920,1080],"land2":[0,0,1920,1080],"land3":[0,0,1920,1080],"land4":[0,0,1920,1080],"burg0":[362,304,278,120],"burg1":[362,116,278,337],"burg2":[289,116,364,338],"burg3":[289,116,416,338],"burg4":[289,116,416,338],"burg5":[267,116,440,362],"burg6":[260,116,447,362],"dom1":[1085,586,291,200],"dom2":[1042,582,338,254],"dom3":[990,529,398,392],"dom4":[990,529,447,392],"dom5":[990,459,448,552],"dom6":[913,265,525,815],"hint1":[530,639,403,227],"hint2":[530,639,528,227],"hint3":[530,620,666,246],"hint4":[434,603,762,263],"hint5":[268,573,928,293],"hint6":[268,573,929,293],"hint7":[170,542,1027,324],"hint8":[170,460,1027,406],"vorn0":[409,656,646,378],"vorn1":[409,656,849,378],"vorn2":[150,656,1108,378],"vorn3":[150,656,1228,378],"vorn4":[74,651,1361,383],"vorn5":[0,651,1506,383],"vorn6":[0,651,1527,383],"vorn7":[0,651,1527,383],"vorn8":[0,651,1541,383],"markt1":[641,780,580,121],"markt2":[632,761,590,141],"markt3":[578,757,644,152],"markt4":[507,756,715,171],"muehl1":[79,543,81,126],"muehl2":[1658,590,62,107],"muehl3":[1870,527,50,120],"muehl4":[1757,657,79,157],"muehl5":[35,729,88,119],"muehl6":[1511,531,49,102],"tent1":[45,944,548,136],"tent2":[19,944,572,136],"tent3":[0,939,596,141],"tent4":[0,939,621,141],"tent5":[0,925,621,155],"ship1":[1616,720,58,62],"akad1":[770,498,301,269],"akad2":[770,498,368,269],"akad3":[722,477,416,331],"thea1":[1322,742,236,288],"thea2":[1230,742,328,288],"thea3":[1230,742,328,295],"w01":[98,853,204,177],"w02":[98,853,261,177],"w03":[98,833,261,196],"w11":[241,846,257,171],"w12":[241,846,304,171],"w13":[241,827,304,190],"w21":[505,852,212,155],"w22":[505,852,255,155],"w23":[505,832,255,175],"w31":[937,841,177,152],"w32":[937,841,204,152],"w33":[914,822,227,185],"w41":[1139,839,179,158],"w42":[1139,839,185,158],"w43":[1130,820,194,186],"muehl7":[1713,519,68,127],"muehl8":[1621,834,83,228]}},ANK={"burg6":[["burg",378.6,97.0]],"muehl1":[["mm",82.9,475.8],["mr",81.0,409.9]],"muehl2":[["mm",1427.0,511.6],["mr",1428.5,457.1]],"muehl3":[["mm",1605.4,457.1],["mr",1607.2,405.6]],"muehl4":[["mm",1515.9,571.1],["mr",1517.7,510.0]],"muehl5":[["mm",53.4,631.7],["mr",51.5,571.4]],"muehl6":[["mm",1291.8,458.4],["mr",1292.7,414.2]],"muehl7":[["mm",1469.1,449.3],["mr",1470.5,400.5]],"muehl8":[["mm",1402.4,723.6],["mr",1404.1,657.5]],"hint1":[["rh",745.8,537.5]],"hint2":[["rh",745.8,537.5],["rh",847.9,539.1]],"hint3":[["rh",745.8,537.5],["rh",847.9,539.1]],"hint4":[["rh",745.8,537.5],["rh",847.9,539.1]],"hint5":[["rh",745.8,537.5],["rh",847.9,539.1],["rh",632.5,523.0]],"hint6":[["rh",745.8,537.5],["rh",847.9,539.1],["rh",632.5,523.0]],"hint7":[["rh",745.8,537.5],["rh",847.9,539.1],["rh",632.5,523.0],["rh",211.2,530.5]],"hint8":[["rh",745.8,537.5],["rh",847.9,539.1],["rh",632.5,523.0],["rh",211.2,530.5],["rh",678.8,449.6],["rh",576.4,386.8]],"vorn0":[["rv",557.0,562.7]],"vorn1":[["rv",557.0,562.7]],"vorn2":[["rv",557.0,562.7],["rv",542.3,551.4]],"vorn3":[["rv",557.0,562.7],["rv",542.3,551.4],["rv",463.5,581.8]],"vorn4":[["rv",557.0,562.7],["rv",542.3,551.4],["rv",463.5,581.8],["rv",297.4,621.6]],"vorn5":[["rv",557.0,562.7],["rv",542.3,551.4],["rv",463.5,581.8],["rv",297.4,621.6],["rv",213.7,577.7]],"vorn6":[["rv",557.0,562.7],["rv",542.3,551.4],["rv",463.5,581.8],["rv",297.4,621.6],["rv",213.7,577.7],["rv",1216.7,609.5]],"vorn7":[["rv",557.0,562.7],["rv",542.3,551.4],["rv",463.5,581.8],["rv",297.4,621.6],["rv",213.7,577.7],["rv",1216.7,609.5],["rv",270.7,583.5]],"vorn8":[["rv",557.0,562.7],["rv",542.3,551.4],["rv",463.5,581.8],["rv",297.4,621.6],["rv",213.7,577.7],["rv",1216.7,609.5],["rv",270.7,583.5]],"w01":[["wk0",177.6,709.8]],"w02":[["wk0",177.6,709.8]],"w03":[["wk0",177.2,693.2]],"w11":[["wk1",345.2,704.3]],"w12":[["wk1",345.2,704.3]],"w13":[["wk1",344.9,688.2]],"w21":[["wk2",496.5,709.0]],"w22":[["wk2",496.5,709.0]],"w23":[["wk2",496.3,692.7]],"w31":[["wk3",853.1,700.0]],"w32":[["wk3",853.1,700.0]],"w33":[["wk3",853.1,684.4]],"w41":[["wk4",1005.6,698.6]],"w42":[["wk4",1005.6,698.6]],"w43":[["wk4",1005.7,682.8]]};
+const h2=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5;return s-Math.floor(s)},pfad=(d,f,o='')=>`<path d="${d}" fill="${f}" ${o}/>`;
+let DESIGN='auto',dA='';try{DESIGN=localStorage.getItem(KEY+'-design')||'auto'}catch(e){}
+const design=()=>{if(DESIGN!=='auto')return DESIGN;const h=new Date().getHours();return h>=7&&h<19?'g':'m'};
+function kleid(){const d=design();if(d===dA)return false;dA=d;document.documentElement.dataset.d=d;$('dsg').media=d==='g'?'all':'not all';$('dsm').media=d==='m'?'all':'not all';$('himmel').src=`b/himmel-${d}.webp`;$('wolken').src=`b/wolken-${d}.webp`;return true}
+const vorrat=new Map();
+const hol=n=>{let b=vorrat.get(n);if(!b){const i=new Image();b=new Promise(r=>{i.onload=()=>r(i);i.onerror=()=>{vorrat.delete(n);r(null)}});i.src='b/'+n+'.webp';vorrat.set(n,b)}return b};
+// Welche Bilder das Reich gerade zeigt, von hinten nach vorn
+const MZ=[7,3,6,2,1,8,4,5],WN={back:0,brau:1,schmied:2,weber:3,stein:4},zelte=p=>Math.min(5,Math.ceil(p.army/50));
+function ebenen(p){const s=clamp(Math.floor((p.pop-250)/4400*8),0,8),L=['land'+clamp(R((p.land-900)/6300*5),0,5)],d=(n,k)=>{if(k)L.push(n+k)};
+ MZ.forEach(i=>{if(i<=p.mill&&i<8)L.push('muehl'+i)});L.push('burg'+p.palace);d('akad',p.bild);d('hint',s);if(bund(p,'see'))L.push('ship1');d('dom',p.dome);d('markt',Math.ceil(p.market/3));L.push('vorn'+s);d('thea',p.kunst);if(p.mill>7)L.push('muehl8');HK.forEach(k=>d('w'+WN[k],hw(p,k)));d('tent',zelte(p));return L}
+let malNr=0,gemalt='';
+async function malen(L){const d=dA,k=d+L.join();if(k===gemalt)return;const nr=++malNr,I=await Promise.all(L.map(n=>hol(d+'/'+n)));if(nr!==malNr)return;
+ const c=$('cv'),x=c.getContext('2d'),a=$('ca');
+ // Das alte Bild blendet über dem neuen aus, so wachsen Gebäude weich in die Landschaft
+ if(gemalt){const y=a.getContext('2d');y.clearRect(0,0,1920,1080);y.drawImage(c,0,0);a.style.transition='none';a.style.opacity=1;a.getBoundingClientRect();a.style.transition=TON.bw?'opacity 1.2s':'none';a.style.opacity=0}
+ x.clearRect(0,0,1920,1080);L.forEach((n,i)=>{const e=EB[d][n];if(I[i]&&e)x.drawImage(I[i],e[0],e[1],e[2],e[3])});gemalt=I.every(Boolean)?k:'?'}
+function karte(){kleid();const p=P(),L=ebenen(p),N=dA==='m';malen(L);
+ $('welt').style.filter=['saturate(.62) brightness(.86)','saturate(.82) brightness(.94)','none','saturate(1.05) brightness(1.02)','saturate(1.12) brightness(1.05)'][p.weather]||'none';
+ const hit=(tab,t,f)=>`<g class="hit" data-tab="${tab}"><title>${t}</title>${f}</g>`,feld=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18"/>`,A=n=>ANK[n]||[];
+ let g='<defs><radialGradient id="rg"><stop stop-color="'+(N?'#aab6cc':'#ffe9d2')+'" stop-opacity="'+(N?.42:.75)+'"/><stop offset="1" stop-color="'+(N?'#aab6cc':'#ffe9d2')+'" stop-opacity="0"/></radialGradient><radialGradient id="gl"><stop stop-color="#ffb44a" stop-opacity=".9"/><stop offset=".35" stop-color="#ff7a22" stop-opacity=".35"/><stop offset="1" stop-color="#ff6a10" stop-opacity="0"/></radialGradient><radialGradient id="hv"><stop stop-color="#fff2cf" stop-opacity=".22"/><stop offset="1" stop-color="#fff2cf" stop-opacity="0"/></radialGradient><radialGradient id="ng"><stop stop-color="#b9c4e0" stop-opacity=".5"/><stop offset="1" stop-color="#b9c4e0" stop-opacity="0"/></radialGradient></defs>';
+ if(N)g+=[[1230,560,300,44],[1420,640,260,40],[900,470,340,36],[300,640,300,34]].map((a,i)=>`<ellipse class="nebel" cx="${a[0]}" cy="${a[1]}" rx="${a[2]}" ry="${a[3]}" fill="url(#ng)" opacity=".5"/>`).join('');
+ // Mühlenflügel
+ for(let i=1;i<=p.mill;i++){const[m,r]=A('muehl'+i);if(!m)continue;const l=m[2]-r[2],T=N?'#39455a':'#f0d6a4',H=N?'#0d1118':'#4a2f1c';let f='';for(let k=0;k<4;k++)f+=`<g transform="rotate(${k*90})"><path d="M0 0V${-l}" stroke="${H}" stroke-width="${l*.045}"/><path d="M${l*.02} ${-l*.22}H${l*.21}V${-l*.98}H${l*.02}Z" fill="${T}" opacity=".9"/><path d="M${l*.11} ${-l*.22}V${-l*.98}M0 ${-l*.4}H${l*.21}M0 ${-l*.6}H${l*.21}M0 ${-l*.8}H${l*.21}" stroke="${H}" stroke-width="${l*.018}" opacity=".7"/></g>`;
+  g+=`<g transform="translate(${m[1]} ${m[2]}) scale(.94 1)"><g class="sail">${f}<circle r="${l*.07}" fill="${H}"/></g></g>`}
+ if(p.palace){const b=A('burg6')[0];g+=pfad(`M${b[1]} ${b[2]}l25 6l-25 8z`,p.col,'class="fahne"')}
+ // Fahnen der Verbündeten vor der Stadt
+ Object.keys(dip(p).bund).slice(0,6).forEach((k,i)=>{const x=660+i*27,y=832-i*3,q=gegen(G,k);g+=`<path d="M${x} ${y}v-44" stroke="${N?'#0d1118':'#3b2413'}" stroke-width="2.4"/>`+pfad(`M${x} ${y-44}l21 5l-21 8z`,q?q.col:HOF[k].c,'class="fahne"')});
+ const rauch=(a,s)=>`<g transform="translate(${a[1]} ${a[2]}) scale(${s})">${[0,1,2].map(()=>'<circle class="rauch" r="9" fill="url(#rg)"/>').join('')}</g>`;
+ L.forEach(n=>A(n).forEach(a=>{if(a[0]==='rh'||a[0]==='rv')g+=rauch(a,a[2]/520);if(a[0].startsWith('wk'))g+=rauch(a,1.15)}));
+ const glut=(x,y,r)=>`<circle class="glut" cx="${x}" cy="${y}" r="${r}" fill="url(#gl)"/>`,funken=(x,y)=>[0,1,2,3,4].map(()=>`<circle class="funke" data-x="${x}" data-y="${y}" r="1.3" fill="#ffc45e"/>`).join('');
+ const st=zelte(p);if(st)g+=glut(298,877,N?62:26)+funken(298,872);if(st>2)g+=glut(152,870,N?56:24)+funken(152,866);if(hw(p,'schmied'))g+=glut(507,772,N?40:14);if(hw(p,'back'))g+=glut(150,765,N?34:12);
+ g+=`<path class="glanz" d="M1455 742h40M1490 790h58M1520 835h64M1470 700h30" stroke="${N?'#dfe8ff':'#ffe6b4'}" stroke-width="2" stroke-linecap="round" opacity=".4"/>`;
+ if(!N)g+='<g class="vogel">'+[[430,190],[458,176],[486,196],[1040,180],[1066,170]].map(a=>`<path d="M${a[0]-8} ${a[1]-4}q5 -3 8 3q3 -6 8 -3" stroke="#3a2430" stroke-width="2" fill="none"/>`).join('')+'</g>'+Array.from({length:14},(_,i)=>`<circle class="staub" cx="${R(h2(i,1)*1600)}" cy="${R(420+h2(i,2)*430)}" r="${(1+h2(i,3)*1.4).toFixed(1)}" fill="#ffe7a8"/>`).join('');
+ // Antippbare Bereiche
+ g+='<g fill="url(#hv)">'+hit('bau','Schloss',feld(240,90,330,290))+(p.dome?hit('bau','Dom',feld(930,p.dome>5?225:p.dome>4?370:460,250,p.dome>5?350:p.dome>4?205:115)):'')+(p.bild?hit('kultur',BILD[p.bild-1].n,feld(720,400,200,140)):'')+(p.market?hit('bau','Markt',feld(640,650,250,92)):'')
+  +MZ.filter(i=>i<=p.mill).map(i=>{const m=A('muehl'+i)[0];return m?hit('bau','Mühle',`<circle cx="${m[1]}" cy="${m[2]+15}" r="52"/>`):''}).join('')+(p.kunst?hit('kultur','Kulturhäuser',feld(p.kunst>1?1060:1130,615,p.kunst>1?210:140,175)):'')
+  +HK.map(k=>hw(p,k)?hit('hand',HAND[k].n,feld(...[[125,690,170,110],[300,690,155,110],[460,692,150,112],[825,692,110,108],[975,690,115,108]][WN[k]])):'').join('')+(bund(p,'see')?hit('diplo','Handelsschiff',feld(1345,598,60,62)):'')+(st?hit('heer','Heerlager',feld(50,800,460,95)):'')+'</g>';
+ $('land').innerHTML=g;
+ $('sterne').innerHTML=N?Array.from({length:70},(_,k)=>`<circle cx="${R(h2(k,1)*1600)}" cy="${R(h2(k,2)*270)}" r="${(.5+h2(k,3)*1.1).toFixed(1)}" fill="#fff" class="stern"/>`).join(''):''}
+// Größe und Ausschnitt der Landschaft: am PC links neben der Tafel, am Handy als Streifen oder groß zum Wischen
+function lage(){const m=$('map'),W=m.clientWidth,H=m.clientHeight,w=$('welt');if(!W||!H)return;const handy=matchMedia('(max-width:860px)').matches,gross=$('app').classList.contains('zu');let s,l,t;
+ if(!handy){s=Math.max(W/1600*clamp(1+(1750-W)/4000,1,1.08),H/900);const vis=(W-416)/s;l=clamp(690-vis/2,0,1600-W/s);t=Math.min(Math.max(92-88*s,H-900*s),46);l*=-s}
+ else if(gross){s=Math.max(H/900,W/1600);l=0;t=H-900*s}
+ else{s=Math.max(W/1600*1.12,H/900);l=-clamp(640-W/s/2,0,1600-W/s)*s;t=-clamp(470-H/s/2,0,900-H/s)*s}
+ w.style.cssText+=`;width:${(1600*s).toFixed(1)}px;height:${(900*s).toFixed(1)}px;left:${l.toFixed(1)}px;top:${t.toFixed(1)}px`}
+new ResizeObserver(lage).observe($('map'));
+setInterval(()=>{if(G&&design()!==dA)karte()},60000);
+$('land').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');const handy=matchMedia('(max-width:860px)').matches;if(handy&&!$('app').classList.contains('zu')){auf(false);const w=$('rolle');lage();w.scrollLeft=(w.scrollWidth-w.clientWidth)/2;return}if(handy&&!t&&G)return auf(true);if(t&&G){G.tab=t.dataset.tab;auf(true);panel()}});
+/* ---------- Oberfläche ---------- */
+const auf=x=>{$('app').classList.toggle('zu',!x);lage()};
+const ICON={volk:'<circle cx="10" cy="9" r="4"/><path d="M3 23C3 17 6 15 10 15S17 17 17 23M18 5.500A4 4 0 0 1 18 12.500M20 15.500C23.500 16.500 25 19 25 23"/>',land:'<path d="M3 23H25M5 23V14L11 9L17 14V23M9 23V18H13V23M20 23V13M20 15C16.500 13 16.500 8 20 5C23.500 8 23.500 13 20 15Z"/>',macht:'<path d="M14 3L24 6V13C24 19 20 23 14 25.500C8 23 4 19 4 13V6ZM14 8V20M9.500 12.500H18.500"/>',hand:'<path d="M5 23L15 13M12 8L17 5L23 11L20 16ZM12 8L20 16M12 8L15 13"/>',korn:'<path d="M14 26V9M14 12C8 12 7 7 8 5C12 5 14 8 14 12ZM14 12C20 12 21 7 20 5C16 5 14 8 14 12ZM14 19C8 19 6 14 7 12C12 12 14 15 14 19ZM14 19C20 19 22 14 21 12C16 12 14 15 14 19Z"/>',bau:'<path d="M4 14L14 5L24 14M7 12V24H21V12M12 24V17H16V24"/>',geld:'<ellipse cx="14" cy="8" rx="8" ry="3.500"/><path d="M6 8V20C6 22 9.500 23.500 14 23.500S22 22 22 20V8M6 14C6 16 9.500 17.500 14 17.500S22 16 22 14"/>',heer:'<path d="M6 5L19 18M22 5L9 18M16 21L22 15M12 21L6 15M20 19L24 23M8 19L4 23"/>',ziel:'<path d="M5 21L3 9L9 14L14 6L19 14L25 9L23 21ZM5 24.500H23"/>'};
+// Hauptbereiche mit ihren Unterpunkten. Neue Themen einfach hier und in TABS eintragen
+const GRUPPEN=[['volk','Volk',['korn','geld','kultur']],['land','Land',['bau','hand']],['macht','Macht',['heer','diplo','haus']],['ziel','Aufstieg',['ziel']]],zuletzt={};
+const TABS=[['korn','Korn'],['bau','Land & Bau'],['hand','Handwerk'],['geld','Abgaben'],['kultur','Wissen & Kultur'],['heer','Heer'],['diplo','Diplomatie'],['haus','Herrscherhaus'],['ziel','Aufstieg']];
+const kv=(a,v,sg)=>`<div class="kv"><span>${a}</span><b class="${sg?v<0?'neg':'pos':''}">${sg&&v>0?'+':''}${typeof v==='number'?F(v):v}</b></div>`;
+const laune=m=>m<22?'Aufruhr':m<40?'Gereizt':m<58?'Geduldig':m<78?'Zufrieden':'Begeistert';
+function hud(){const p=P();$('nm').textContent=voll(p);$('tt').textContent=`${titel(p)}, ${p.age} Jahre · Anno ${G.year}`;{const k=p.arms+p.col;if($('shield').dataset.k!==k){$('shield').dataset.k=k;$('shield').innerHTML=wappen(p.arms,44,p.col)}}
+ $('res').innerHTML=[['Taler',p.gold],['Sack Korn',p.grain],['Volk',p.pop],['Hektar',p.land]].map(a=>`<div><b${a[1]<0?' style="color:#ffb3a6"':''}>${F(a[1])}</b><span>${a[0]}</span></div>`).join('')+`<div><b>${R(p.mood)} %</b><span>${laune(p.mood)}</span></div>`;
+ const z=ZIEL[p.rank+1],m=fehlt(p).length,nx=$('next');nx.hidden=!z;if(z){const a=Object.keys(z).length;nx.className=m?'':'fertig';nx.innerHTML=m?`Nächster Titel: <b>${TITEL[p.rank+1][p.f?1:0]}</b><br> ${a-m} von ${a}<span class="lang"> Zielen erreicht</span>`:`<b>${TITEL[p.rank+1][p.f?1:0]} ist sicher!</b><br> Beende das Jahr`}
+ $('omen').textContent='Bauernregel: '+omen(p)}
+const omen=p=>kann(p,'stern')?OMEN[G.weather]+' Die Sterne bestätigen es.':OMEN[G.omen];
+const kornText=p=>{const need=bedarf(p),w=R(need*p.ration/100),left=p.grain-w-brauKorn(p);return[need,w,left]};
+// Aufgeschnittener Kornspeicher: voll gezeichnet ist er bei Korn für vier Jahre
+function speicher(p,need,w){
+ const H=112,B=172,jahre=p.grain/need,voll=jahre>4,h=H*Math.min(1,jahre/4),aus=Math.min(w,p.grain),hw=p.grain?h*aus/p.grain:0,hr=h-hw,rest=Math.max(0,p.grain-aus-brauKorn(p))/need;
+ const berg=(y,f)=>y<B-.5?`<path d="M62 ${B}V${y+5}Q110 ${y-5} 160 ${y}T258 ${y+4}V${B}Z" fill="${f}"/>`:'';
+ let k='';for(let n=0;n<70;n++){const x=68+h2(n,3)*184,y=B-4-h2(n,7)*Math.max(0,h-12);if(h>14)k+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3.4" ry="1.7" fill="#a9761a" opacity=".55" transform="rotate(${R(h2(n,9)*180)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+ const txt=(y,t)=>`<text x="160" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#14323a" stroke="#ffe9b0" stroke-width="3" paint-order="stroke">${t}</text>`;
+ const lage=w>p.grain?'Der Speicher reicht dieses Jahr nicht.':voll?`Randvoll! Nach dem Verteilen reicht es noch ${rest.toLocaleString('de-DE',{maximumFractionDigits:1})} Jahre.`:rest<.05?'Danach ist der Speicher leer.':`Nach dem Verteilen reicht der Rest noch ${rest.toLocaleString('de-DE',{maximumFractionDigits:1})} ${R(rest*10)===10?'Jahr':'Jahre'}.`;
+ return`<svg viewBox="0 0 360 196" width="100%" style="display:block;max-width:440px;margin:auto" role="img" aria-label="Kornspeicher mit Korn für ${jahre.toLocaleString('de-DE',{maximumFractionDigits:1})} Jahre"><path d="M20 184H340" stroke="#8fbf5f" stroke-width="10" stroke-linecap="round"/><rect x="50" y="54" width="220" height="126" fill="#8a6440"/><rect x="62" y="54" width="196" height="118" fill="#4a3422"/>${[1,2,3,4].map(n=>`<path d="M${62+n*39.2} 54V172" stroke="#5d432c" stroke-width="2"/>`).join('')}
+ ${berg(B-h,'#ffe08a')}${berg(B-hr,'#f2b632')}${k}${hw>19?txt(B-hr-hw/2+6,'Fürs Volk'):''}${hr>19?txt(B-hr/2+6,'Vorrat'):''}${p.grain?'':'<text x="160" y="120" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Leer</text>'}
+ <path d="M34 60L160 8L286 60H262L160 20L58 60Z" fill="#c5432a"/><path d="M58 60L160 20L262 60Z" fill="#a87848"/><path d="M160 20L262 60H160Z" fill="#8f6339"/><path d="M151 36h18v16h-18z" fill="#4a3422"/><rect x="50" y="56" width="220" height="6" fill="#6b4a2c"/>
+ ${voll?'':[1,2,3,4].map(n=>`<path d="M258 ${B-H*n/4}H282" stroke="${jahre>=n?'#d98a12':'#9fb5b9'}" stroke-width="3"/><text x="287" y="${B-H*n/4+5}" font-size="14" fill="var(--soft)">${n} ${n>1?'Jahre':'Jahr'}</text>`).join('')}
+ ${voll?[[292,172],[312,172],[302,156]].map(a=>`<path d="M${a[0]-10} ${a[1]+8}q-3-15 6-17l-2-5h12l-2 5q9 2 6 17z" fill="#e3c48c" stroke="#a87848" stroke-width="1.5"/>`).join(''):''}</svg><p><b>${lage}</b></p>`}
+function volkInfo(){const p=P(),[need,w]=kornText(p),q=Math.min(w,p.grain)/need,v=volk(p,q),neu=Math.max(0,p.pop+v.born-v.dead+v.move),d=R(clamp(v.mood,0,100))-R(p.mood);
+ const t=(w>p.grain?`Das Korn reicht nur für ${R(q*100)} %. `:'')+(q<.6?'Hungersnot! Sehr viele Menschen sterben.':q<.85?'Das Volk hungert, viele Menschen sterben.':q<1?'Es ist zu knapp, die Schwächsten sterben.':q<1.2?'Alle werden satt, das Volk wächst langsam.':q<1.6?'Das Volk lebt gut, es kommen mehr Kinder zur Welt.':'Alle leben im Überfluss. Noch mehr Korn bringt nichts mehr.');
+ const z=(n,x,c)=>`<div><b class="${c<0?'neg':c>0?'pos':''}">${x}</b><span>${n}</span></div>`,g=x=>(x>0?'+':'')+F(x);
+ return`<p><b class="${q<1?'neg':'pos'}">${t}</b></p><div class="wirk">${z('Geburten',g(v.born),1)}${z('Todesfälle',g(-v.dead),-1)}${z(v.move<0?'Wegzug':'Zuzug',g(v.move),v.move)}${z('Stimmung',g(d)+' %',d)}</div><p>Volk: ${F(p.pop)} → <b>etwa ${F(neu)}</b> <span class="${neu<p.pop?'neg':'pos'}">(${g(neu-p.pop)})</span></p>`}
+function kornInfo(){const p=P(),[need,w,left]=kornText(p);
+ return speicher(p,need,w)+``+kv('Heute im Speicher',p.grain)+kv('Wird verteilt',w)+(brauKorn(p)?kv('Für die Brauerei',brauKorn(p)):'')+(left<0?kv('Es fehlen',left,1):kv('Bleibt im Speicher',left))}
+function geldInfo(){const p=P(),e=einnahmen(p),z=zielStimmung(p);return kv('Kopfsteuer',e.steuer,1)+kv('Zölle',e.zoll,1)+kv('Bußgelder',e.bus,1)+kv('Märkte',e.markt,1)+kv('Mühlen',e.muehle,1)+(e.weber?kv('Weberei',e.weber,1):'')+(e.kunst?kv('Kunstsammlung',e.kunst,1):'')+kv('Sold fürs Heer',-e.sold,1)+kv('Unterhalt der Bauten',-e.bau,1)+kv('Hofhaltung',-e.hof,1)+(e.arzt?kv('Hofstaat',-e.arzt,1):'')+kv('<strong>Jahresüberschuss</strong>',e.sum,1)+`<p class="n">Die Stimmung bewegt sich damit von ${R(p.mood)} % in Richtung ${R(z)} %.</p>`}
+const V={
+ korn(p){const mx=Math.max(p.grain,Math.floor(Math.max(0,p.gold)/G.price),100);trade=clamp(trade,0,mx);
+  return`<section><h2>Korn verteilen</h2><p class="n nurH">Bauernregel: ${omen(p)}</p><label for="ration"><span>Ration für alle</span><output id="rO">${R(p.ration)} %</output></label><input type="range" id="ration" min="0" max="200" step="5" value="${p.ration}"><div id="vI">${volkInfo()}</div><div id="kI">${kornInfo()}</div></section>
+  <section><h2>Kornhandel</h2><p>Der Sack kostet heute <b>${G.price.toLocaleString('de-DE',{minimumFractionDigits:2})} Taler</b>. ${G.price>1.25?'Das ist teuer, gut zum Verkaufen.':G.price<.85?'Das ist günstig, gut zum Einlagern.':'Das ist ein üblicher Preis.'}</p><label for="trade"><span>Menge</span><output id="tO">${F(trade)} Sack</output></label><input type="range" id="trade" min="0" max="${mx}" step="10" value="${trade}"><div class="row"><button data-a="buy">Kaufen</button><button data-a="sell">Verkaufen</button></div><p class="n">Die neue Ernte kommt erst nach dem Verteilen in den Speicher. ${(schwund(p)*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % verderben jedes Jahr.</p></section>`},
+ bau(p){const f=felder(p);return`<section><h2>Land</h2><p>Ein Hektar kostet <b>${G.landPrice.toLocaleString('de-DE',{minimumFractionDigits:1})} Taler</b>, beim Verkauf bekommst du drei Viertel davon.</p><div class="row"><button data-a="land" data-n="50">+50</button><button data-a="land" data-n="100">+100</button><button data-a="land" data-n="500">+500</button><button data-a="land" data-n="-100">−100</button></div>${kv('Davon bestellt',f)}<p class="n">${f<p.land?'Dir fehlen Bauern, um alles zu bestellen.':p.pop>maxPop(p)*.93?'Es wird eng. Ohne mehr Land wandern Menschen ab.':'Alle Felder werden bestellt.'}</p></section><section><h2>Bauten</h2>`+Object.keys(BAU).map(k=>{const b=BAU[k],c=b.cost(p),v=p[k]>=b.max;return`<div class="item"><h3>${b.n} <span class="n">${p[k]} von ${b.max}</span></h3><button data-a="build" data-n="${k}" ${v||p.gold<c?'disabled':''}>${v?'Fertig':F(c)+' Taler'}</button><p style="grid-column:1/3">${b.t}</p></div>`}).join('')+'</section>'},
+ haus(p){return herrscher(p)},
+ diplo(p){const d=dip(p),stufe=v=>v<20?'Feindlich':v<40?'Kühl':v<60?'Höflich':v<75?'Freundlich':'Vertraut';
+  return`<section><h2>Diplomatie</h2><div class="wz"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 6H33Q38 6 38 11V36H14V11Q14 6 9 6Z" fill="#fff0d8"/><path d="M9 6Q14 6 14 11V15H5V10Q5 6 9 6Z" fill="#ffd08a"/><path d="M19 14H33M19 20H33M19 26H28" stroke="#8a4f7d" stroke-width="2.500"/><path d="M28 34L26 46L32 42L38 46L36 34Z" fill="#c23327"/><circle cx="32" cy="33" r="7.500" fill="#ff7a4f"/><circle cx="32" cy="33" r="4" fill="#e14a35"/></svg><div><b>${d.ans} Ansehen</b><span>${ansJahr(p)?'+'+ansJahr(p)+' jedes Jahr durch Verträge und Ehen':'Verträge und Ehen bringen jedes Jahr Ansehen'}</span></div></div>
+  <div class="item"><h3>Hofball</h3><button data-a="ball" ${d.getan.ball||p.gold<ballK(p)?'disabled':''}>${d.getan.ball?'War dieses Jahr':F(ballK(p))+' Taler'}</button><p style="grid-column:1/3">Ansehen +5, Stimmung +2. Einmal im Jahr.</p></div></section>
+  <section class="hws"><p class="n">Geschenke verbessern die Beziehung, ohne Pflege kühlt sie ab. Ab 60 schließt du einen Vertrag, unter 40 läuft er aus. Ab 75 ist eine Hochzeit möglich.</p>${partner(G,p).map(k=>{const q=gegen(G,k),v=bez(p,k),b=bund(p,k),h=HOF[k];return`<div class="hw${b?' da':''}">${q?wappen(q.arms,46,q.col):`<svg viewBox="0 0 48 48" aria-hidden="true">${HOFZ[k]}</svg>`}<div><h3>${q?esc(voll(q)):h.n}</h3><span class="n">${b?'<b class="pos">'+(q?'Verbündet':'Vertrag')+'</b> · ':''}${d.ehe[k]?'Verschwägert · ':''}${stufe(v)}, ${v}</span></div><div class="bar bz"><i style="width:${v}%;background:${v<20?'#ff5a45':v<60?'var(--gold)':'var(--ok)'}"></i></div><p>${q?`Bündnis: Kein Angriff, im Krieg hilft ein Teil des anderen Heeres.`:h.t+'.'}</p><div class="reihe"><button data-a="gab" data-n="${k}" ${d.getan[k]||p.gold<gabeK(p)||v>=100?'disabled':''}>${d.getan[k]?'Beschenkt':`Geschenk, ${F(gabeK(p))} Taler`}</button>${b?'':`<button data-a="bund" data-n="${k}" class="${v>=60?'go':''}" ${v<60?'disabled':''}>${v<60?'Vertrag ab 60':q?'Bündnis schließen':'Vertrag schließen'}</button>`}${d.ehe[k]||v<75?'':`<button data-a="ehe" data-n="${k}" ${p.gold<eheK(p)?'disabled':''}>Hochzeit, ${F(eheK(p))} Taler</button>`}</div></div>`}).join('')}<p class="n">Eine Hochzeit bringt Ansehen +8 und hält die Beziehung dauerhaft über 60. Ein Angriff auf ein anderes Haus kostet 8 Ansehen.</p></section>`},
+ kultur(p){const wp=p.wp||0,reihe=(L,art,z)=>L.map((h,i)=>{const n=p[art]||0,c=hausKosten(p,L,i),da=i<n,dran=i===n,ok=h.ok(p);return`<div class="item"><h3>${da?'<span class="pos">✓</span> ':''}${h.n}</h3>${da?'<span class="n">Steht</span>':`<button data-a="${art}" ${!dran||!ok||p.gold<c?'disabled':''}>${F(c)} Taler</button>`}<p style="grid-column:1/3">${z(h)}${!da&&!dran?`. Erst nach ${L[i-1].n}`:!da&&!ok?`. <span class="neg">Braucht ${h.braucht}</span>`:''}.</p></div>`}).join('');
+  const offen=EK.filter(k=>!kann(p,k)),da=EK.filter(k=>kann(p,k));
+  const bildung=`<section><h2>Bildung</h2>${reihe(BILD,'bild',h=>`+${h.wp} Wissen im Jahr`)}</section>`;
+  return`<section><h2>Wissen & Kultur</h2><div class="wz"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 14C18 9 10 9 5 11V38C10 36 18 36 24 41C30 36 38 36 43 38V11C38 9 30 9 24 14Z" fill="#fff0d8"/><path d="M24 14V41C30 36 38 36 43 38V11C38 9 30 9 24 14Z" fill="#ffd08a"/><path d="M10 18q5 -1 10 2M10 25q5 -1 10 2M38 18q-5 -1 -10 2M38 25q-5 -1 -10 2" stroke="#8a4f7d" stroke-width="2.500" fill="none"/></svg><div><b>${wp} Wissen</b><span>${wissenJahr(p)?'+'+wissenJahr(p)+' jedes Jahr':'Gründe eine Schule, um Wissen zu sammeln'}</span></div></div></section>${p.bild?'':bildung}
+  <section><h2>Entdeckungen</h2>${offen.map(k=>{const x=ERK[k];return`<div class="item"><h3>${x.n}</h3><button data-a="erk" data-n="${k}" class="${wp>=x.c?'go':''}" ${wp<x.c?'disabled':''}>${x.c} Wissen</button><p style="grid-column:1/3">${x.t}.</p></div>`}).join('')||'<p>Du hast alles entdeckt, was deine Zeit zu bieten hat.</p>'}${da.length?`<p class="n">Schon entdeckt:</p>${da.map(k=>`<div class="kv"><span>${ERK[k].n}</span><b class="pos" style="white-space:normal;text-align:right;font-weight:600">${ERK[k].t}</b></div>`).join('')}`:''}</section>
+  ${p.bild?bildung:''}<section><h2>Kultur</h2>${reihe(KUNST,'kunst',h=>h.t)}<p class="n">Jedes Haus kostet 30 Taler Unterhalt im Jahr.</p></section>`},
+ hand(p){const n=handSumme(p)*HAND_VOLK;return`<section><h2>Handwerk</h2><p class="n">Jede Stufe bindet ${HAND_VOLK} Menschen, die auf den Feldern fehlen. Pro Jahr kann eine Werkstatt nur eine Stufe lernen.</p>${kv('Werkstätten',wert(p,'work')+' von 5')}${kv('Meisterbetriebe',wert(p,'master')+' von 5')}${kv('Handwerker',n)}</section><section class="hws">${HK.map(k=>{const h=HAND[k],l=hw(p,k),c=handKosten(p,k),lernt=p.lern&&p.lern[k],zu=!l&&!h.ok(p);return`<div class="hw${l>2?' da':''}"><svg viewBox="0 0 48 48" aria-hidden="true">${ZEICHEN[k]}</svg><div><h3>${h.n}</h3><span class="pips" role="img" aria-label="Stufe ${l} von 3">${[1,2,3].map(x=>`<i class="${x<=l?'an':''}"></i>`).join('')}<small>${STUFE_N[l]||'noch keine'}</small></span></div><p>${l?h.t(l):''}${l<3?`${l?'<br>':''}<span class="n">${STUFE_N[l+1]}: ${h.t(l+1)}</span>`:''}</p>${l>2?'':zu?`<p class="neg">Braucht ${h.braucht}.</p>`:`<button data-a="craft" data-n="${k}" ${lernt||p.gold<c?'disabled':''}>${lernt?'Lernt noch bis zum Jahresende':`${l?'Zum '+STUFE_N[l+1]+(l===1?'':'')+' ausbilden':'Gründen'} für ${F(c)} Taler`}</button>`}</div>`}).join('')}</section>`},
+ geld(p){return`<section><h2>Abgaben</h2><label for="tax"><span>Kopfsteuer</span><output id="xO">${p.tax} %</output></label><input type="range" id="tax" min="0" max="60" value="${p.tax}"><label for="toll"><span>Zoll</span><output id="oO">${p.toll} %</output></label><input type="range" id="toll" min="0" max="50" value="${p.toll}"><p class="n">Hohe Zölle schmälern den Gewinn deiner Märkte.</p><b>Rechtsprechung</b><div class="seg">${RECHT.map((r,i)=>`<button data-a="law" data-n="${i}" aria-pressed="${p.law===i}">${r[0]}</button>`).join('')}</div></section><section><h2>Voraussichtlich dieses Jahr</h2><div id="gI">${geldInfo()}</div></section>`},
+ heer(p){const T=G.players.filter(q=>q!==p&&q.alive),early=G.year<1704,t=truppen(p),wort=c=>c>.85?['sehr gut','pos']:c>.6?['gut','pos']:c>.4?['ausgeglichen','']:c>.15?['schlecht','neg']:['aussichtslos','neg'];
+  const gegner=q=>{const f=feind(G,q),da=erkundet(G,p,q),c=p.army?chance(G,p,q):0,[w,k]=wort(c),bd=q&&bund(p,'h'+G.players.indexOf(q)),nr=q?G.players.indexOf(q):-1,leer=!TK.some(x=>f[x]),zu=q&&early;
+   return`<div class="hw">${q?wappen(q.arms,46,q.col):'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#4a5a52"/><path d="M8 34V20H12V24H16V20H20V24H28V20H32V24H36V20H40V34Z" fill="#cfc6da"/><path d="M20 34V29q4 -5 8 0V34Z" fill="#2a1638"/></svg>'}<div><h3>${q?esc(voll(q)):'Grenzland'}</h3><span class="n">${bd?'<b class="pos">Verbündet</b>':p.army?`Chancen: <b class="${k}">${w}${da?`, etwa ${R(c*100)} %`:''}</b>`:'Du hast noch kein Heer'}</span></div>
+   <p>${leer?'Kein Heer, nur die Dorfbewohner wehren sich.':da?TK.filter(x=>f[x]).map(x=>`${F(f[x])} ${TR[x].n}`).join(', ')+'.':`Vermutlich vor allem ${TR[haupt(f)].n}. Dagegen hilft: ${TR[schlaegt(haupt(f))].n}.`} <span class="n">${q?F(q.land)+' Hektar Land.':'120 bis 260 Hektar Beute.'}</span></p>
+   ${bd?'':`<div class="reihe"><button data-a="spion" data-n="${nr}" ${da||p.gold<spionK(p)?'disabled':''}>${da?'Erkundet':`Kundschafter, ${F(spionK(p))} Taler`}</button><button data-a="war" data-n="${nr}" class="${c>.6&&!zu&&!p.war&&p.army?'go':''}" ${zu||p.war||!p.army?'disabled':''}>Angreifen</button></div>`}</div>`};
+  return`<section><h2>Heer</h2>${kv('Soldaten',F(p.army)+' von höchstens '+F(heerMax(p)))}${kv('Sold im Jahr',-einnahmen(p).sold,1)}${ST.raub&&p.army<grenzwehr(p)?`<p class="ev"><b>Deine Grenze ist zu schwach besetzt.</b> Es fehlen ${F(grenzwehr(p)-p.army)} Mann, egal welcher Truppe.</p>`:`<p class="n">Ab ${F(raeuber(p))} Mann bleiben Räuber fern${ST.raub?`, ab ${F(grenzwehr(p))} Mann auch die Reiter aus dem Grenzland`:''}.</p>`}</section>
+  <section class="hws">${TK.map(k=>{const x=TR[k],zu=p.rank<x.r;return`<div class="hw${zu?' zu2':''}"><svg viewBox="0 0 48 48" aria-hidden="true">${TRZ[k]}</svg><div><h3>${x.n}${zu?'':' <b class="zahl">'+F(t[k])+'</b>'}</h3><span class="n">${zu?`ab ${TITEL[x.r][p.f?1:0]}`:`Kampfwert ${x.w.toLocaleString('de-DE')} · ${x.c} Taler, Sold ${x.s.toLocaleString('de-DE')}`}</span></div><p><span class="pos">Stark gegen ${TR[x.gut].n}</span>, <span class="neg">schwach gegen ${TR[schlaegt(k)].n}</span>.${x.k?` Braucht ${x.k} Sack Korn mehr im Jahr.`:''}</p>${zu?'':`<div class="reihe dr"><button data-a="army" data-art="${k}" data-n="-10" ${t[k]?'':'disabled'}>−10</button><button data-a="army" data-art="${k}" data-n="10">+10</button><button data-a="army" data-art="${k}" data-n="50">+50</button></div>`}</div>`}).join('')}</section>
+  <section class="hws"><h2>Feldzug</h2><p class="n">${p.war?'Dein Heer war dieses Jahr schon im Feld.':early?'Bis 1704 gilt ein Landfrieden zwischen den Häusern. Das Grenzland kannst du angreifen.':'Ein Feldzug pro Jahr. Glück spielt mit, aber die passende Truppe entscheidet oft.'}</p>${[null,...T].map(gegner).join('')}</section>`},
+ ziel(p){const z=ZIEL[p.rank+1],g=p.f?1:0;if(!z)return hausListe(p);const K=Object.keys(z),ok=K.length-fehlt(p).length,fertig=ok===K.length;
+  return`<section id="rang" class="${fertig?'fertig':''}"><div class="kopf"><svg viewBox="50 10 240 192" aria-hidden="true"><path d="M78 158L58 62L112 104L170 30L228 104L282 62L262 158Z" fill="#ffcf4d"/><path d="M170 30L228 104L282 62L262 158H170Z" fill="#e9a92f"/><path d="M78 158H262L258 188Q170 204 82 188Z" fill="#c9811f"/><circle cx="58" cy="58" r="10" fill="#fff3c9"/><circle cx="170" cy="24" r="13" fill="#fff3c9"/><circle cx="282" cy="58" r="10" fill="#fff3c9"/><path d="M170 160l13 13l-13 13l-13-13z" fill="#d23b26"/></svg><div><span>Nächster Titel</span><h2>${TITEL[p.rank+1][g]}</h2><span>${fertig?'Alles erfüllt!':`${ok} von ${K.length} Zielen erreicht`}</span></div></div>
+  <div class="leiter" role="img" aria-label="Rang ${p.rank+1} von 8">${TITEL.map((t,n)=>`<i class="${n<=p.rank?'da':n===p.rank+1?'nx':''}" title="${t[g]}"></i>`).join('')}</div><div class="enden"><span>Jetzt: ${titel(p)}</span><span>${TITEL[7][g]}</span></div></section>
+  ${fertig?`<p class="ev" style="font-size:19px"><b>Drücke „Jahr beenden“, dann bist du ${TITEL[p.rank+1][g]}!</b></p>`:''}
+  <section class="ziele">${[...K].sort((a,b)=>(wert(p,a)>=z[a])-(wert(p,b)>=z[b])).map(k=>{const v=wert(p,k),da=v>=z[k],f=z[k]-v;return`<div class="${da?'da':''}"><div class="zk"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="${da?14:12.5}" fill="${da?'#2c7d4a':'none'}" stroke="${da?'none':'#9fb5b9'}" stroke-width="3"/>${da?'<path d="M7.5 14.5l4.5 4.5l9-10" fill="none" stroke="#fff" stroke-width="3.4"/>':''}</svg><div><b>${NAME[k]}</b><span>${da?'Geschafft':`Noch ${F(f)} nötig`}</span></div><strong>${F(v)}<small> / ${F(z[k])}</small></strong></div><div class="bar"><i style="width:${da?100:Math.min(94,v/z[k]*94)}%;background:${da?'var(--ok)':'var(--gold)'}"></i></div>${da?'':`<button data-a="go" data-t="${k==='pop'?'korn':k==='work'||k==='master'?'hand':k==='wissen'||k==='kultur'?'kultur':k==='ansehen'?'diplo':'bau'}">${k==='pop'?'Mehr Korn verteilen':k==='land'?'Land kaufen':k==='work'||k==='master'?'Zum Handwerk':k==='wissen'||k==='kultur'?'Zu Wissen & Kultur':k==='ansehen'?'Zur Diplomatie':'Zum Bauen'}</button>`}</div>`}).join('')}</section>`+hausListe(p)}};
+const GRUND={alt:'Hohes Alter',krank:'Krankheit',wunde:'Verletzung vom Feldzug',mord:'Verschwörer, weil das Volk unzufrieden ist'};
+const herrscher=p=>{const L=gefahren(p,false),q=1-L.reduce((a,g)=>a*(1-g[1]),1),erbe=folge(p),jung=p.age<16,ez=amt(p,'erzieher');
+ return`<section><h2>Dein Herrscherhaus</h2><div class="hw da">${PORTRAET((p.nr||1)*7+p.name.length*13,p.f,p.age,1)}<div><h3>${esc(voll(p))}</h3><span class="n">${p.age} Jahre${p.gatte?', verheiratet: '+esc(p.gatte):', unverheiratet'}</span></div><p>${jung?'Ein Vormund regiert, bis dein Herrscher 16 ist. Der Hof kostet so lange 40 % mehr.':`<b>${ZUG[p.zug].n[0].toUpperCase()+ZUG[p.zug].n.slice(1)}:</b> ${ZUG[p.zug].t}.`}</p></div>
+ ${kv('Todesrisiko dieses Jahr',q<.001?'keins':q<.01?'unter 1 %':'etwa '+R(q*100)+' %')}${L.length?`<p class="n">Grund: ${L.map(g=>GRUND[g[0]]).join(', ')}.${ST.seuche?' Bricht eine Seuche aus, steigt das Risiko.':''}</p>`:''}</section>
+ <section class="hws"><h2>Familie</h2>${p.kinder.length?'':gesichert()?'<p class="n">Noch keine Kinder. Notfalls springt ein entfernter Verwandter ein.</p>':'<p class="ev"><b>Ohne Erben ist das Spiel beim Tod vorbei.</b> Eine Hochzeit macht Kinder wahrscheinlicher.</p>'}
+ ${[...p.kinder].sort((a,b)=>b.a-a.a).map(c=>`<div class="hw${c===erbe?' da':''}">${PORTRAET(c.id*17+c.n.length,c.f,c.a)}<div><h3>${esc(c.n)}</h3><span class="n">${verwandt(c)}, ${c.a} ${c.a===1?'Jahr':'Jahre'}${c===erbe?' · <b class="pos">Nachfolge</b>':''}</span></div><p>${ZUG[c.z]?`<b>${ZUG[c.z].n[0].toUpperCase()+ZUG[c.z].n.slice(1)}:</b> ${ZUG[c.z].t}.`:ez?'':'Die Eigenschaft zeigt sich mit 12 Jahren.'+(p.rank<2?'':' Ein Erzieher könnte sie lenken.')}</p>${!ZUG[c.z]&&ez?`<label class="erz" for="ez${c.id}">Erziehen zu<select id="ez${c.id}" data-kind="${c.id}">${ZK.filter(k=>!ZUG[k].nz).map(k=>`<option value="${k}" ${c.ziel===k?'selected':''}>${ZUG[k].n}</option>`).join('')}</select></label>`:''}${c===erbe?'':`<button data-a="erbe" data-n="${c.id}">Zur Nachfolge bestimmen</button>`}</div>`).join('')}</section>
+ <section><h2>Hofstaat</h2>${lohn(p)?kv('Löhne im Jahr',-lohn(p),1):''}${AK.map(k=>{const x=AMT[k],zu=p.rank<x.r;return`<div class="item${zu?' zu2':''}"><h3>${p[k]&&!zu?'<span class="pos">✓</span> ':''}${x.n}</h3>${zu?`<span class="n">ab ${TITEL[x.r][p.f?1:0]}</span>`:`<button data-a="amt" data-n="${k}" aria-pressed="${!!p[k]}">${p[k]?'Entlassen':'Einstellen'}</button>`}<p style="grid-column:1/3">${x.t}${zu?'':` Lohn ${F(x.c(p))} Taler im Jahr.`}</p></div>`}).join('')}
+ <div class="item${p.rank<JUWEL.r?' zu2':''}"><h3>${p.juwelen?'<span class="pos">✓</span> ':''}Kronjuwelen</h3>${p.juwelen?'<span class="n">In deinem Besitz</span>':p.rank<JUWEL.r?`<span class="n">ab ${TITEL[JUWEL.r][p.f?1:0]}</span>`:`<button data-a="juwel" ${p.gold<JUWEL.c?'disabled':''}>${F(JUWEL.c)} Taler</button>`}<p style="grid-column:1/3">Einmalig. Bringen jedes Jahr 4 Ansehen.</p></div></section>`};
+const TRZ={inf:'<circle cx="24" cy="24" r="22" fill="#7b3470"/><path d="M13 12H31V25Q31 34 22 38Q13 34 13 25Z" fill="#ffc24b"/><path d="M22 12H31V25Q31 34 22 38Z" fill="#e39b25"/><path d="M22 17V31M16.500 22H27.500" stroke="#7b3470" stroke-width="3"/><path d="M36 9V32M32 32H40M36 32V39" stroke="#fff0d8" stroke-width="3.200" stroke-linecap="round"/>',bog:'<circle cx="24" cy="24" r="22" fill="#3f7a55"/><path d="M17 7Q38 24 17 41" fill="none" stroke="#e0a45c" stroke-width="4" stroke-linecap="round"/><path d="M17 7L12 24L17 41" fill="none" stroke="#fff0d8" stroke-width="1.600"/><path d="M12 24H38" stroke="#fff0d8" stroke-width="2.600"/><path d="M43 24L35 19.500V28.500Z" fill="#fff0d8"/><path d="M12 24L7 20M12 24L7 28" stroke="#ff7a4f" stroke-width="2.600"/>',rei:'<circle cx="24" cy="24" r="22" fill="#2f5f86"/><path d="M15 40Q14 30 21 25L14 27Q9 26 10 22L20 12L22 7L26 11Q37 15 36 40Z" fill="#c98a55"/><path d="M26 11Q37 15 36 40H29Q31 22 22 12Z" fill="#7a4526"/><circle cx="20.500" cy="17.500" r="1.700" fill="#2a1638"/><path d="M11 22L22 25" stroke="#ffc24b" stroke-width="2.200"/>'};
+const HOFZ={see:'<circle cx="24" cy="24" r="22" fill="#2f6f86"/><path d="M8 30H40L35 38H13Z" fill="#a8682e"/><path d="M25 8V28H38Q36 14 25 8Z" fill="#fff0d8"/><path d="M22 12V28H11Q14 18 22 12Z" fill="#ffc24b"/><path d="M6 41q4.500 -4 9 0t9 0t9 0t9 0" stroke="#9ad8dd" stroke-width="2.500" fill="none"/>',veit:'<circle cx="24" cy="24" r="22" fill="#7b3470"/><path d="M12 34Q15 31 15 22Q15 12 24 12Q33 12 33 22Q33 31 36 34Z" fill="#ffc24b"/><path d="M24 12Q33 12 33 22Q33 31 36 34H27Q29 22 24 12Z" fill="#e39b25"/><circle cx="24" cy="37" r="3.500" fill="#fff0d8"/><path d="M24 4V12M20 7H28" stroke="#fff0d8" stroke-width="2.500"/>',nord:'<circle cx="24" cy="24" r="22" fill="#4b4590"/><path d="M5 36L18 14L26 27L31 20L43 36Z" fill="#8f86c8"/><path d="M18 14L23 22L18 21L14 24L13 22Z" fill="#fff"/><path d="M31 20L35 25L31 24L28 25Z" fill="#fff"/><path d="M4 36H44" stroke="#cfc8f0" stroke-width="3"/>'};
+const ZEICHEN={back:'<circle cx="24" cy="24" r="22" fill="#7a4a2a"/><path d="M24 36C8 34 8 14 18 14C27 14 28 26 14 35M24 36C40 34 40 14 30 14C21 14 20 26 34 35" fill="none" stroke="#ffc46b" stroke-width="4.500" stroke-linecap="round"/>',
+brau:'<circle cx="24" cy="24" r="22" fill="#8a5a1c"/><path d="M14 18H31V38H14Z" fill="#ffc24b"/><path d="M31 22H37V33H31" fill="none" stroke="#ffe7c4" stroke-width="3.500"/><path d="M12 19q-1 -7 6 -6q4 -5 8 -1q7 -1 6 7z" fill="#fff"/><path d="M19 23V34M25 23V34" stroke="#d98a12" stroke-width="2.500"/>',
+schmied:'<circle cx="24" cy="24" r="22" fill="#4b3b5c"/><path d="M9 20H37Q35 27 28 28V32H33V37H15V32H20V28Q12 27 9 20Z" fill="#c9d0da"/><path d="M26 17l3 -7M31 17l6 -5M21 17l-3 -6" stroke="#ff8a4a" stroke-width="3" stroke-linecap="round"/>',
+weber:'<circle cx="24" cy="24" r="22" fill="#2f5f6b"/><path d="M16 10H32V14H16ZM16 34H32V38H16Z" fill="#ffe7c4"/><path d="M18 14H30V34H18Z" fill="#e8557a"/><path d="M18 18L30 21M18 22L30 25M18 26L30 29M18 30L30 33" stroke="#ffb3c7" stroke-width="2"/>',
+stein:'<circle cx="24" cy="24" r="22" fill="#5c5470"/><path d="M8 28H22V38H8ZM24 28H40V38H24ZM15 17H31V26H15Z" fill="#cfc6da"/><path d="M27 15L38 7" stroke="#ffc24b" stroke-width="4" stroke-linecap="round"/><path d="M35 4L42 11" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'};
+const hausListe=p=>`<section><h2>Die Häuser</h2>${[...G.players].sort((a,b)=>b.rank-a.rank||b.pop-a.pop).map(q=>kv(`<span style="display:flex;gap:10px;align-items:center">${wappen(q.arms,30,q.col)}<span>${esc(voll(q))}${q.bot?'<br><small class="n">Computer</small>':''}</span></span>`,q.alive?titel(q):'ausgeschieden')).join('')}</section>`+(p.hist.length>1?`<section><h2>Einwohner seit ${p.hist[0][0]}</h2><svg id="ch" height="150" width="100%"></svg></section>`:'');
+function chart(){const s=$('ch');if(!s)return;const w=s.clientWidth||340,L=G.players.filter(q=>q.hist.length>1),a=Math.max(...L.flatMap(q=>q.hist.map(h=>h[1]))),y0=1700,y1=Math.max(...L.map(q=>q.hist.at(-1)[0])),X=y=>44+(y-y0)/(y1-y0||1)*(w-52),Y=v=>126-v/a*112;
+ s.innerHTML=[0,.5,1].map(f=>`<path d="M44 ${Y(a*f)}H${w}" stroke="#584076"/><text x="38" y="${Y(a*f)+5}" text-anchor="end" font-size="13" fill="#cfbada">${F(a*f)}</text>`).join('')+L.map(q=>`<path d="M${q.hist.map(h=>X(h[0]).toFixed(1)+' '+Y(h[1]).toFixed(1)).join('L')}" fill="none" stroke="${q.col}" stroke-width="${q===P()?4:2}" stroke-linejoin="round"/>`).join('')+`<text x="44" y="146" font-size="13" fill="#cfbada">${y0}</text><text x="${w}" y="146" text-anchor="end" font-size="13" fill="#cfbada">${y1}</text>`}
+$('body').addEventListener('change',e=>{const k=e.target.dataset.kind;if(!k)return;const c=P().kinder.find(c=>c.id===+k);if(c){c.ziel=e.target.value;save()}});
+function eheWahl(p,k){const L=freier(p),wo=gegen(G,k)?esc(voll(gegen(G,k))):HOF[k].n;
+ dlg(`<h2>Wer soll heiraten?</h2><p><b>${wo}</b> ist einverstanden. Das Fest kostet ${F(eheK(p))} Taler und bringt 8 Ansehen.</p>${L.length?`<p class="n">Heiratest du selbst, kommen leichter Kinder. Ein Kind, das du verheiratest, verlässt dein Haus und kann nicht mehr erben.</p>`:'<p class="ev">Im Moment ist niemand frei. Kinder müssen mindestens 16 sein.</p>'}`,[...L.map(w=>{const c=p.kinder.find(c=>c.id===w);return[w==='ich'?'Ich selbst':`${esc(c.n)}, ${c.a}${c===folge(p)?' (Nachfolge)':''}`,()=>{if(heirat(G,p,k,w))effekt('titel');save();render()}]}),['Abbrechen',render]])}
+// Kampfbericht: Aufstellung, Verluste und der entscheidende Grund
+function schlacht(r,t){const zeile=(k,n,v)=>`<div class="sz"><svg viewBox="0 0 48 48" aria-hidden="true">${TRZ[k]}</svg><span>${F(n)} ${TR[k].n}</span><b class="${v?'neg':''}">${v?'−'+F(v):v===0?'0':''}</b></div>`,mx=Math.max(r.ka,r.kd,1);
+ const grund=r.win?(r.passt>1.08?`Ausschlaggebend: deine ${TR[r.held].n}. Diese Truppe ist stark gegen ${TR[TR[r.held].gut].n}, und davon hatte der Gegner viele.`:r.ka>r.kd?'Dein Heer war insgesamt stärker.':'Du hattest Glück, auf dem Papier war der Gegner stärker.'):(r.droht>1.08?`Ausschlaggebend: ${TR[r.gegner].n} beim Gegner. Diese Truppe ist stark gegen deine ${TR[TR[r.gegner].gut].n}. Dagegen hilft: ${TR[schlaegt(r.gegner)].n}.`:r.ka<r.kd?'Der Gegner war insgesamt stärker.':'Du hattest Pech, auf dem Papier warst du stärker.');
+ return`<p class="ev">${grund}</p><div class="cols"><div><b>Dein Heer</b><div class="bar"><i style="width:${r.ka/mx*100}%;background:var(--gold)"></i></div><span class="n">Kampfkraft ${F(r.ka)}</span>${TK.filter(k=>r.e0[k]).map(k=>zeile(k,r.e0[k],r.va[k])).join('')}</div><div><b>${t?esc(voll(t)):'Grenzland'}</b><div class="bar"><i style="width:${r.kd/mx*100}%;background:#ff7a5a"></i></div><span class="n">Kampfkraft ${F(r.kd)}</span>${TK.filter(k=>r.f0[k]).map(k=>zeile(k,r.f0[k],r.vd?r.vd[k]:undefined)).join('')||'<p class="n">Nur Dorfbewohner</p>'}</div></div>`}
+// Roter Punkt an einem Bereich, wenn dort etwas schiefläuft
+function achtung(p){const[need,w]=kornText(p);return{korn:Math.min(w,p.grain)<need,geld:p.gold+einnahmen(p).sum<0,heer:!!ST.raub&&p.army<grenzwehr(p),haus:!gesichert()&&!p.kinder.length,diplo:Object.keys(dip(p).bund).some(k=>bez(p,k)<46)}}
+function punkte(){const a=achtung(P()),m=(b,x)=>{b.classList.toggle('warn',!!x);if(x)b.title='Hier braucht etwas deine Aufmerksamkeit';else b.removeAttribute('title')};$('tabs').querySelectorAll('button').forEach(b=>m(b,GRUPPEN.find(g=>g[0]===b.dataset.g)[2].some(t=>a[t])));$('sub').querySelectorAll('button').forEach(b=>m(b,a[b.dataset.t]))}
+$('sub').onclick=e=>{const b=e.target.closest('[data-t]');if(b){G.tab=b.dataset.t;panel()}};
+let lastTab='';
+function panel(){const b=$('body'),y=b.scrollTop;const gr=GRUPPEN.find(g=>g[2].includes(G.tab))||GRUPPEN[0];zuletzt[gr[0]]=G.tab;
+ $('tabs').innerHTML=GRUPPEN.map(g=>`<button role="tab" data-g="${g[0]}" data-t="${zuletzt[g[0]]||g[2][0]}" aria-selected="${g===gr}"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[g[0]]}</svg>${g[1]}</button>`).join('');
+ $('sub').hidden=gr[2].length<2;$('sub').innerHTML=gr[2].map(t=>`<button data-t="${t}" aria-pressed="${t===G.tab}">${TABS.find(x=>x[0]===t)[1]}</button>`).join('');punkte();b.innerHTML=V[G.tab](P());b.scrollTop=lastTab===G.tab?y:0;lastTab=G.tab;chart()}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const zu=$('app').classList.contains('zu');if(G.tab===b.dataset.t&&!zu)return auf(false);G.tab=b.dataset.t;auf(true);panel()};
+$('next').onclick=()=>{G.tab='ziel';auf(true);panel();$('body').scrollTop=0};
+$('body').addEventListener('input',e=>{const p=P(),v=+e.target.value,i=e.target.id;
+ if(i==='ration'){p.ration=v;$('rO').textContent=v+' %';$('kI').innerHTML=kornInfo();$('vI').innerHTML=volkInfo()}
+ if(i==='trade'){trade=v;$('tO').textContent=F(v)+' Sack'}
+ if(i==='tax'||i==='toll'){p[i]=v;$(i==='tax'?'xO':'oO').textContent=v+' %';$('gI').innerHTML=geldInfo()}punkte();save()});
+$('body').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const p=P(),a=b.dataset.a,n=+b.dataset.n,stand=()=>[p.gold,p.land,p.army,JSON.stringify(p.tr),p.wp,JSON.stringify(p.dip)].join(),vor=stand();
+ if(a==='buy')kaufKorn(G,p,trade);if(a==='sell')verkaufKorn(G,p,trade);if(a==='land')kaufLand(G,p,n);if(a==='build')baue(p,b.dataset.n);if(a==='law')p.law=n;if(a==='craft')lehre(p,b.dataset.n);if(a==='bild'||a==='kunst')stifte(p,a);if(a==='erk')entdecke(p,b.dataset.n);const zk=b.dataset.n;if(a==='gab')geschenk(G,p,zk);if(a==='bund')schliesse(G,p,zk);if(a==='ball')hofball(p);if(a==='amt'){const k=b.dataset.n;p[k]=!p[k];if(k==='erzieher'&&p[k])p.kinder.forEach(c=>{if(!c.z&&!c.ziel)c.ziel='sparsam'})}if(a==='erbe')p.erbe=n;if(a==='juwel')juwelen(p);if(a==='ehe')return eheWahl(p,b.dataset.n);if(a==='go'){effekt('klick');G.tab=b.dataset.t;return panel()}
+ if(a==='army')n>0?werbe(p,n,b.dataset.art):entlasse(p,-n,b.dataset.art);if(a==='spion')spaehe(G,p,n<0?null:G.players[n]);
+ if(a==='war'){const t=n<0?null:G.players[n],r=angriff(G,p,t);effekt('kampf');effekt(r.win?'sieg':'verloren',1);dlg(`<h2>${r.win?'Sieg!':'Niederlage'}</h2><p>${r.win?`Dein Heer hat ${t?esc(voll(t)):'die Besatzung des Grenzlands'} geschlagen. Du gewinnst ${F(r.land)} Hektar und ${F(r.beute)} Taler.`:`Dein Angriff ist gescheitert.${r.land?` Du verlierst ${F(r.land)} Hektar.`:''}`} </p>${schlacht(r,t)}`,[['Weiter',()=>render()]])}
+ if(a==='law'||a==='amt'||a==='erbe')effekt('klick');else if(a!=='war'){const ok=vor!==stand();effekt(!ok?'nein':a==='build'||a==='craft'||a==='bild'||a==='kunst'?'bau':a==='erk'||a==='bund'||a==='juwel'||a==='ball'?'jahr':a==='army'?'trommel':'muenze');if(ok&&(a==='buy'||a==='sell'))effekt('korn',.2)}
+ save();hud();karte();panel()});
+function dlg(html,btns){$('dlg').innerHTML=html+`<div class="row">${btns.map((b,i)=>`<button class="${i?'':'go'}">${b[0]}</button>`).join('')}</div>`;$('veil').hidden=false;[...$('dlg').querySelectorAll('.row:last-child button')].forEach((b,i)=>{b.onclick=()=>{$('veil').hidden=true;btns[i][1]()}});$('dlg').scrollTop=0;$('dlg').querySelector('.row:last-child button').focus()}
+function bericht(p){const b=p.report,i=b.inc;return`${b.up?wappen(p.arms,96,p.col):''}<h2>${b.up?`Du bist jetzt ${titel(p)}!`:`Das Jahr ${b.year}: ${WETTER[b.w][0]}`}</h2>${b.up?`<p>${WETTER[b.w][0]} im Jahr ${b.year}, und dein Haus steigt auf.</p>`:''}${b.out?`<p class="ev"><b>${b.out}</b></p>`:''}${b.ev.map(t=>`<p class="ev">${esc(t)}</p>`).join('')}<div class="cols"><div>${kv('Ernte',b.harvest,1)}${kv('Verteilt',-b.food,1)}${b.bier?kv('Brauerei',-b.bier,1):''}${kv('Verdorben',-b.rot,1)}${kv('<strong>Korn jetzt</strong>',p.grain)}</div><div>${kv('Geboren',b.born,1)}${kv('Gestorben',-b.dead,1)}${kv(b.move<0?'Abgewandert':'Zugezogen',b.move,1)}${kv('<strong>Volk jetzt</strong>',b.pop1)}</div></div>${kv('Einnahmen',i.steuer+i.zoll+i.bus+i.markt+i.muehle+(i.weber||0)+(i.kunst||0),1)}${kv('Ausgaben',-(i.sold+i.bau+i.hof+(i.arzt||0)),1)}${kv('<strong>Taler jetzt</strong>',b.gold1)}${b.wp?kv('Wissen',b.wp,1):''}${b.ans?kv('Ansehen',b.ans,1):''}`}
+/* ---------- Bewegung ---------- */
+// Läuft über ein eigenes Zeitraster statt über CSS-Animationen, weil manche Handys diese abschalten
+const BW=Object.fromEntries(['sail','vogel','stern','fahne','rauch','glanz','nebel','glut','funke','staub'].map(k=>[k,document.getElementsByClassName(k)]));
+let letzt=0,bildNr=0;
+function takt(ms){requestAnimationFrame(takt);if(!TON.bw||ms-letzt<38)return;letzt=ms;bildNr++;const t=ms/1000,S=(per,ph)=>Math.sin(t/per*6.283+(ph||0)),set=(e,v)=>e.setAttribute('transform',v),alle=(k,f)=>{const L=BW[k];for(let i=0;i<L.length;i++)f(L[i],i)};
+ alle('sail',(e,i)=>set(e,`rotate(${((t*40+i*23)%360).toFixed(1)})`));
+ $('wolken').style.transform=`translate3d(${(S(260)*9).toFixed(3)}%,0,0)`;
+ alle('vogel',e=>{const u=t%34/34;set(e,`translate(${(-560+u*1300).toFixed(1)} ${(40-u*100+S(5)*10).toFixed(1)})`)});
+ alle('fahne',(e,i)=>{const o=e._o||(e._o=e.getAttribute('d').match(/-?[\d.]+/g).slice(0,2).map(Number));set(e,`translate(${o[0]} ${o[1]}) scale(${(.9+S(1.7,i)*.1).toFixed(3)} 1) skewY(${(S(1.3,i)*8).toFixed(1)}) translate(${-o[0]} ${-o[1]})`)});
+ alle('rauch',(e,i)=>{const u=(t/7+i*.371)%1;set(e,`translate(${(u*u*26+Math.sin(u*5+i)*2).toFixed(1)} ${(-u*46).toFixed(1)}) scale(${(.45+u*1.5).toFixed(2)})`);e.setAttribute('opacity',(u<.15?u/.15*.6:.6*(1-(u-.15)/.85)).toFixed(2))});
+ alle('nebel',(e,i)=>{set(e,`translate(${(S(70+i*13,i*2)*90).toFixed(1)} ${(S(41,i)*5).toFixed(1)})`)});
+ alle('glut',(e,i)=>e.setAttribute('opacity',(.72+.16*Math.sin(t*9+i*3)+.12*Math.sin(t*14.3+i)).toFixed(2)));
+ alle('funke',(e,i)=>{const u=(t/2.6+h2(i,3))%1;e.setAttribute('cx',(+e.dataset.x+Math.sin(u*6+i*2)*5+(h2(i,5)-.5)*12).toFixed(1));e.setAttribute('cy',(+e.dataset.y-u*52).toFixed(1));e.setAttribute('opacity',(1-u).toFixed(2))});
+ alle('staub',(e,i)=>{set(e,`translate(${(S(23+i%5*4,i)*46).toFixed(1)} ${(S(17+i%4*3,i*2)*22).toFixed(1)})`);e.setAttribute('opacity',(.35+S(6+i%3,i)*.3).toFixed(2))});
+ alle('glanz',e=>{set(e,`translate(${(S(6)*14).toFixed(1)} 0)`);e.setAttribute('opacity',(.34+S(4)*.2).toFixed(2))});
+ if(bildNr%4===0)alle('stern',(e,i)=>e.setAttribute('opacity',(.55+S(3+i%4,i)*.4).toFixed(2)))}
+requestAnimationFrame(takt);
+/* ---------- Ton ---------- */
+// Alles wird live im Browser erzeugt, es gibt keine Tondateien. m = Musik, e = Effekte, v = Lautstärke
+const TON={m:true,e:true,v:.6};try{Object.assign(TON,JSON.parse(localStorage.getItem(KEY+'-ton'))||{})}catch(e){}
+if(TON.bw===undefined)TON.bw=true;
+const bewegung=()=>{document.documentElement.classList.toggle('beweg',TON.bw);document.documentElement.classList.toggle('starr',!TON.bw)};bewegung();
+const tonMerken=()=>{try{localStorage.setItem(KEY+'-ton',JSON.stringify(TON))}catch(e){}};
+let AC=null,aus=null,spieler=null,rausch=null;
+function tonAn(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const k=AC.createDynamicsCompressor();aus=AC.createGain();aus.gain.value=TON.v;aus.connect(k);k.connect(AC.destination);
+  rausch=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=rausch.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ if(AC.state!=='running'&&!document.hidden)AC.resume().catch(()=>{});return true}catch(e){return false}}
+const hz=m=>440*2**((m-69)/12);
+// Ein Ton: Frequenz, Start in Sekunden, Dauer, Lautstärke, Wellenform, Zielfrequenz, Ziel-Ausgang
+function klang(f,t,d,v,typ,f2,ziel,weich){const o=AC.createOscillator(),g=AC.createGain();o.type=typ||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+(weich||.004));if(weich)g.gain.setValueAtTime(v,t+Math.max(weich,d*.6));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ziel||aus);o.start(t);o.stop(t+d+.03)}
+function zisch(t,d,v,f,q,typ){const o=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();o.buffer=rausch;b.type=typ||'bandpass';b.frequency.value=f;b.Q.value=q||1;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(b);b.connect(g);g.connect(aus);o.start(t,Math.random()*.5);o.stop(t+d+.02)}
+const blech=(n,t,d,v)=>[0,12].forEach(k=>klang(hz(n+k),t,d,v*(k?.35:1),k?'square':'sawtooth',0,null,.025));
+const glocke=(f,t,v)=>[[1,1,2.6],[2.01,.5,1.8],[2.76,.35,1.2],[5.4,.12,.5]].forEach(a=>klang(f*a[0],t,a[2],v*a[1]));
+const EFFEKT={
+ klick:t=>klang(900,t,.05,.07,'triangle',600),
+ nein:t=>{klang(190,t,.12,.16,'triangle',140);klang(150,t+.13,.16,.16,'triangle',110)},
+ muenze:t=>[0,.07,.15].forEach((x,i)=>{klang(1900+i*330,t+x,.22,.09);klang(3150+i*420,t+x,.13,.045)}),
+ korn:t=>[0,.07,.15,.21].forEach((x,i)=>zisch(t+x,.17,.22-i*.03,2600+i*350,.8)),
+ bau:t=>[0,.24,.48].forEach((x,i)=>{zisch(t+x,.06,.45,1500+i*200,1.5);klang(210+i*18,t+x,.12,.32,'triangle',110)}),
+ trommel:t=>[0,.18,.27,.36,.54].forEach(x=>{zisch(t+x,.1,.24,1900,.7);klang(180,t+x,.12,.24,'sine',100)}),
+ kampf:t=>{for(let i=0;i<6;i++){const x=t+i*.14+Math.random()*.05;zisch(x,.12,.25,4200+Math.random()*2200,5);klang(1500+Math.random()*1300,x,.2,.06,'square');klang(2350+Math.random()*900,x,.26,.05,'triangle')}},
+ sieg:t=>[[62,0,.16],[66,.17,.16],[69,.34,.16],[74,.51,.75]].forEach(a=>blech(a[0],t+a[1],a[2],.13)),
+ verloren:t=>[[62,0,.3],[60,.32,.3],[57,.64,.3],[53,.96,.9]].forEach(a=>blech(a[0]-5,t+a[1],a[2],.12)),
+ jahr:t=>{glocke(392,t,.16);glocke(294,t+.55,.16)},
+ warnung:t=>{[0,.3].forEach(x=>klang(92,t+x,.45,.5,'sine',58));klang(233,t+.05,.7,.09,'sawtooth',185,null,.05)},
+ tod:t=>[0,1.1,2.2].forEach(x=>glocke(147,t+x,.2)),
+ titel:t=>{[[69,0,.14],[69,.16,.14],[69,.32,.14],[74,.48,.42],[69,.92,.2],[74,1.14,.2],[78,1.36,1.25]].forEach(a=>blech(a[0],t+a[1],a[2],.11));[62,66,69].forEach(n=>blech(n,t+1.36,1.25,.05));[0,.48,1.36,1.48,1.6].forEach(x=>klang(110,t+x,.4,.4,'sine',68));glocke(587,t+1.4,.07)}};
+function effekt(n,warte){if(!TON.e||!tonAn())return;try{EFFEKT[n](AC.currentTime+.02+(warte||0))}catch(e){}}
+// Hintergrundmusik im Dreivierteltakt. Jeder Takt: [Bass und Akkord, Melodie als [MIDI-Ton, Schläge]]
+const D_=[50,62,66,69],G_=[43,62,67,71],A_=[45,61,64,69],H_=[47,62,66,71],E_=[40,64,67,71],F_=[42,61,66,69];
+const TEIL={
+ a:[[D_,[[78,2],[76,1]]],[G_,[[74,1],[71,1],[74,1]]],[D_,[[69,2],[74,1]]],[A_,[[73,1],[76,2]]],[H_,[[78,1],[74,1],[71,1]]],[G_,[[71,1.5],[73,.5],[74,1]]],[E_,[[76,1],[79,1],[78,1]]],[A_,[[76,3]]]],
+ b:[[D_,[[78,2],[76,1]]],[G_,[[74,1],[71,1],[74,1]]],[D_,[[69,2],[74,1]]],[A_,[[73,1],[76,2]]],[H_,[[78,1],[81,1],[78,1]]],[G_,[[79,1.5],[78,.5],[76,1]]],[A_,[[73,1],[76,1],[73,1]]],[D_,[[74,3]]]],
+ c:[[H_,[[74,1],[78,2]]],[F_,[[73,1],[69,2]]],[G_,[[71,1],[74,1],[79,1]]],[D_,[[78,3]]],[E_,[[79,1],[76,1],[71,1]]],[H_,[[74,2],[73,1]]],[G_,[[71,1],[74,1],[71,1]]],[A_,[[73,3]]]],
+ z:[[D_,[]],[G_,[]],[E_,[]],[A_,[]],[D_,[]],[H_,[]],[G_,[]],[A_,[]]]};
+const STUECK=['z','a','b','c','b','z','c','a','b'].flatMap(k=>TEIL[k]);
+function musikAn(){if(spieler||!TON.m||!$('intro').hidden||document.hidden||!tonAn())return;
+ const g=AC.createGain(),b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=2600;g.gain.setValueAtTime(.0001,AC.currentTime);g.gain.linearRampToValueAtTime(.55,AC.currentTime+3);g.connect(b);b.connect(aus);
+ const S=spieler={g,i:0,t:AC.currentTime+.2},Q=.6;
+ const plan=()=>{while(S.t<AC.currentTime+2.2){const[a,m]=STUECK[S.i%STUECK.length];klang(hz(a[0]),S.t,1.7,.2,'triangle',0,g);[1,2,3,2,3].forEach((k,n)=>klang(hz(a[k]),S.t+(n+1)*Q/2,.75,.075,'triangle',0,g));
+   let t=S.t;m.forEach(([n,d])=>{klang(hz(n),t,d*Q*.97,.085,'sine',0,g,.05);klang(hz(n)*2,t,d*Q*.8,.014,'sine',0,g,.05);t+=d*Q});S.t+=3*Q;S.i++}};
+ plan();S.uhr=setInterval(()=>{if(AC.state==='running')plan()},400)}
+function musikAus(){const S=spieler;if(!S)return;spieler=null;clearInterval(S.uhr);try{S.g.gain.cancelScheduledValues(AC.currentTime);S.g.gain.setTargetAtTime(0,AC.currentTime,.15);setTimeout(()=>S.g.disconnect(),900)}catch(e){}}
+// Browser erlauben Ton erst nach einer Berührung oder Taste
+for(const n of['pointerup','keydown'])addEventListener(n,()=>{if(TON.m||TON.e)tonAn();musikAn()});
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else{AC.resume().catch(()=>{});musikAn()}});
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.dataset.a&&b.id!=='end')effekt('klick')},true);
+const DS=[['auto','Automatisch'],['g','Goldene Stunde'],['m','Mondnacht']];
+const schalter=()=>`<div class="ton"><div class="dsw" role="group" aria-label="Design"><div>${DS.map(d=>`<button data-ds="${d[0]}" style="--b:url(b/klein-${d[0]}.webp)" aria-pressed="${DESIGN===d[0]}">${d[1]}</button>`).join('')}</div><span class="n">Automatisch: tagsüber golden, von 19 bis 7 Uhr Mondnacht.</span></div>${[['m','Musik'],['e','Geräusche'],['bw','Bewegte Landschaft']].map(a=>`<button role="switch" data-ton="${a[0]}" aria-checked="${TON[a[0]]}"><span>${a[1]}</span><i></i></button>`).join('')}<label for="laut"><span>Lautstärke</span><output id="lO">${R(TON.v*100)} %</output></label><input type="range" id="laut" min="0" max="100" step="5" value="${R(TON.v*100)}"></div>`;
+$('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-ds]');if(!b)return;DESIGN=b.dataset.ds;try{localStorage.setItem(KEY+'-design',DESIGN)}catch(e){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));effekt('klick');karte()});
+$('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-ton]');if(!b)return;const k=b.dataset.ton;TON[k]=!TON[k];b.setAttribute('aria-checked',TON[k]);tonMerken();if(k==='bw')bewegung();else if(k==='m')TON.m?musikAn():musikAus();else effekt('muenze')});
+$('dlg').addEventListener('input',e=>{if(e.target.id!=='laut')return;TON.v=e.target.value/100;$('lO').textContent=e.target.value+' %';if(aus)aus.gain.setTargetAtTime(TON.v,AC.currentTime,.03);tonMerken()});
+$('dlg').addEventListener('change',e=>{if(e.target.id==='laut')effekt('muenze')});
+/* ---------- Ablauf ---------- */
+const menschen=()=>G.players.filter(p=>!p.bot&&p.alive);
+$('end').onclick=()=>{const p=P(),[need,w]=kornText(p),r=Math.min(w,p.grain)/need;const los=()=>{const b=jahresende(G,p);effekt(b.out?'verloren':b.up?'titel':b.heir?'tod':b.ev.length||b.w===0?'warnung':'jahr');G.phase='report';save();render()};
+ if(r<.85)dlg(`<h2>Es wird gehungert</h2><p>Mit dieser Verteilung bekommen deine Leute nur ${R(r*100)} % des Korns, das sie brauchen. Viele werden sterben.</p>`,[['Zurück',()=>{G.tab='korn';auf(true);panel()}],['Trotzdem beenden',los]]);else los()};
+function weiter(){
+ const k=G.players.find(p=>p.rank===7);if(k||!menschen().length){G.phase='over';effekt(k&&!k.bot?'titel':'verloren');save();return render()}
+ for(let s=0;s<20;s++){G.turn++;if(G.turn>=G.players.length){G.turn=0;G.lastW=G.weather;G.year++;neuesJahr(G)}
+  const p=P();if(!p.alive)continue;beginnZug(G,p);
+  if(p.bot){botZug(G,p);jahresende(G,p);if(p.rank===7){G.phase='over';effekt('verloren');save();return render()}continue}
+  G.phase=menschen().length>1?'handover':'plan';break}
+ save();render()}
+function frage(){const p=P(),f=FRAGEN[p.frage];const w=a=>()=>{a[1](p);p.mood=clamp(p.mood,0,100);p.frage=null;save();dlg(`<h2>${f[0]}</h2><p>${a[2]}</p>`,[['Weiter',()=>render()]])};dlg(`<h2>${f[0]}</h2><p>${f[1]}</p>`,[[f[2][0],w(f[2])],[f[3][0],w(f[3])]])}
+function render(){$('veil').hidden=true;hud();karte();panel();const p=P();
+ if(G.phase==='report')dlg(bericht(p),[[p.alive?'Weiter':'Abtreten',weiter]]);
+ else if(G.phase==='handover')dlg(`${wappen(p.arms,110,p.col)}<h2>${esc(voll(p))} ist an der Reihe</h2><p>Anno ${G.year}. Gib das Gerät weiter.</p>`,[['Los',()=>{G.phase='plan';save();render()}]]);
+ else if(G.phase==='over'){const k=G.players.find(q=>q.rank===7);dlg(k?`${wappen(k.arms,120,k.col)}<h2>${esc(voll(k))} ist ${titel(k)}!</h2><p>Nach ${G.year-1699} Jahren ist die Krone vergeben. ${k.bot?'Diesmal war ein Computergegner schneller.':`Aus einem kleinen Gut ist ein Kaiserreich geworden, geschafft auf der Stufe „${ST.n}“.`}</p>`:`<h2>Das Haus ist erloschen</h2><p>Im Jahr ${G.year} endet deine Herrschaft als ${titel(p)} auf der Stufe „${ST.n}“.</p>`,[['Neues Spiel',start]])}
+ else if(p.frage!=null)frage()}
+const PORTRAET=(id,f,a,krone)=>{const h=h2(id*3.1,7),hc=a>62?'#e8e0ea':a>50?'#b9a9b8':['#5a3423','#a8622c','#e0a84a','#33222f','#c2502e'][Math.floor(h*5)],kl=['#7b3470','#2f6f86','#a63d43','#4b4590','#3f7a55'][Math.floor(h2(id,11)*5)],k=a<13?.84:1;return`<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#ffc98a"/><clipPath id="pc${id}${krone?'k':''}"><circle cx="24" cy="24" r="23"/></clipPath><g clip-path="url(#pc${id}${krone?'k':''})"><g transform="translate(${24-24*k} ${48-48*k}) scale(${k})">${f?`<path d="M12 22Q12 9 24 9T36 22V36H12Z" fill="${hc}"/>`:''}<path d="M6 50Q7 36 19 35H29Q41 36 42 50Z" fill="${kl}"/><path d="M18 34L24 40L30 34V29H18Z" fill="#e9b08c"/><ellipse cx="24" cy="23" rx="9" ry="11" fill="#f6c9a4"/><path d="M${f?'14 24Q14 11 24 11T34 24Q31 16 24 16T14 24Z':'14.500 22Q13 11 24 11T33.500 22Q32 16.500 26 17Q18 17.500 14.500 22Z'}" fill="${hc}"/>${!f&&a>24?`<path d="M16 26Q17 36 24 36T32 26Q30 31 24 30T16 26Z" fill="${hc}"/>`:''}<circle cx="20.500" cy="23" r="1.300" fill="#3b2146"/><circle cx="27.500" cy="23" r="1.300" fill="#3b2146"/>${krone?'<path d="M14 14L12.500 4L19 9L24 2L29 9L35.500 4L34 14Z" fill="#ffcf4d"/><path d="M24 2L29 9L35.500 4L34 14H24Z" fill="#e9a92f"/>':''}</g></g></svg>`};
+const VOR=[['Friedrich','Konrad','Albrecht','Leopold','Balthasar','Ottokar','Lothar','Ruprecht'],['Adelheid','Mathilde','Kunigunde','Sophie','Theresia','Isabella','Leonore','Hedwig']],SKEY=KEY+'-namen';
+const eine=L=>L[Math.floor(Math.random()*L.length)];
+let setup=[],EL=[];
+function wuerfeln(e,mitName){const frei=HAUS_L.filter(h=>!EL.some(x=>x!==e&&x.on&&x.haus===h[0])),h=eine(frei);e.haus=e.arms=h[0];if(mitName){const n=VOR[e.f?1:0].filter(v=>!EL.some(x=>x!==e&&x.name===v));e.name=eine(n)}}
+const zusatz=e=>e.haus==='eigen'?e.zu.trim():(hausNr(e.haus)||['',''])[1];
+// Eine Karte zum Einstellen von Name, Haus und Wappen
+const karteE=(e,i,neu)=>{const aus=neu&&!e.on;return`<div class="ed" data-i="${i}">${aus?'<span class="leer"></span>':`<button class="wb" data-e="offen" aria-expanded="${!!e.offen}" aria-label="Wappen auswählen">${wappen(e.arms,58,FARBE[i])}<small>Ändern</small></button>`}<div class="ef">${aus?'':`<input data-f="name" maxlength="18" aria-label="Name" value="${esc(e.name)}"><select data-f="haus" aria-label="Haus">${['Europäische Geschichte','Sagenhafte Häuser'].map((g,k)=>`<optgroup label="${g}">${HAUS_L.filter(h=>h[2]===k).map(h=>`<option value="${h[0]}" ${e.haus===h[0]?'selected':''}>${h[1]}</option>`).join('')}</optgroup>`).join('')}<option value="eigen" ${e.haus==='eigen'?'selected':''}>Eigener Zusatz …</option></select>${e.haus==='eigen'?`<input data-f="zu" class="breit" maxlength="22" aria-label="Eigener Namenszusatz" placeholder="zum Beispiel: von der Mühle" value="${esc(e.zu)}">`:''}<select data-f="f" aria-label="Anrede"><option value="">Herr</option><option value="1" ${e.f?'selected':''}>Dame</option></select>`}${neu?`<select data-f="on" class="${aus?'breit':''}" aria-label="Spielerart">${['Platz frei','Mensch','Computer'].map((t,k)=>`<option value="${k}" ${e.on===k?'selected':''}>${t}</option>`).join('')}</select>`:''}${aus?'':`<button data-e="wurf" class="breit">Namen und Haus zuteilen</button>`}</div>${!aus&&e.offen?`<div class="wahl">${HAUS_L.map(h=>`<button data-e="arms" data-w="${h[0]}" aria-pressed="${e.arms===h[0]}" title="${h[1]}" aria-label="Wappen ${h[1]}">${wappen(h[0],50)}</button>`).join('')}</div>`:''}</div>`};
+function maleE(neu){$('eds').innerHTML=EL.map((e,i)=>karteE(e,i,neu)).join('')}
+function bindeE(neu){maleE(neu);const w=$('eds');
+ w.oninput=v=>{const f=v.target.dataset.f;if(f==='name'||f==='zu')EL[v.target.closest('.ed').dataset.i][f]=v.target.value};
+ w.onchange=v=>{const f=v.target.dataset.f,e=EL[v.target.closest('.ed').dataset.i],x=v.target.value;if(f==='f')e.f=!!x;if(f==='on')e.on=+x;if(f==='haus'){e.haus=x;if(x!=='eigen')e.arms=x}if(f==='f'||f==='on'||f==='haus')maleE(neu)};
+ w.onclick=v=>{const b=v.target.closest('[data-e]');if(!b)return;const e=EL[b.closest('.ed').dataset.i],a=b.dataset.e;if(a==='offen'){const o=!e.offen;EL.forEach(x=>x.offen=false);e.offen=o}if(a==='wurf')wuerfeln(e,true);if(a==='arms'){e.arms=b.dataset.w;e.offen=false}maleE(neu)}}
+function vorgabe(){try{const s=JSON.parse(localStorage.getItem(SKEY));if(Array.isArray(s)&&s.length===4)return s}catch(e){}
+ EL=[{on:1,f:false},{on:2,f:true},{on:2,f:false},{on:0,f:true}].map(e=>Object.assign(e,{name:'',zu:'',haus:'',arms:''}));EL.forEach(e=>wuerfeln(e,true));return EL}
+const STKEY=KEY+'-stufe';let wahlStufe=1;try{const x=localStorage.getItem(STKEY);if(x!==null&&STUFEN[x])wahlStufe=+x}catch(e){}
+const stufenWahl=n=>`<div id="stufen"><b>Schwierigkeit</b><div class="seg">${STUFEN.map((x,i)=>`<button data-st="${i}" aria-pressed="${i===n}">${x.n}<small>${x.g}</small></button>`).join('')}</div><p class="n">${STUFEN[n].t}</p></div>`;
+$('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;wahlStufe=+b.dataset.st;$('stufen').outerHTML=stufenWahl(wahlStufe)});
+function stufeAendern(){const alt=G.stufe||0,merk=wahlStufe;wahlStufe=alt;dlg(`<h2>Schwierigkeit</h2><p>Gilt sofort für das laufende Spiel.</p>${stufenWahl(alt)}`,[['Übernehmen',()=>{if(wahlStufe!==alt){G.stufe=wahlStufe;setzeStufe(wahlStufe);G.players.forEach(p=>{if(!p.bot&&!gesichert()&&!p.kinder.length)neuesKind(p,'g',R(rnd(8,15)))})}wahlStufe=merk;save();render()}],['Abbrechen',()=>{wahlStufe=merk;render()}]])}
+function start(){
+ if(!setup.length)setup=vorgabe();EL=setup;EL.forEach(e=>e.offen=false);
+ dlg(`<div style="display:flex;gap:14px;align-items:center"><svg viewBox="0 0 360 394" width="72" style="flex:none" aria-hidden="true"><use href="#logo" width="360" height="394"/></svg><h2>Krone und Korn</h2></div><p>Du erbst im Jahr 1700 ein kleines Gut. Ernähre dein Volk, baue klug und werde Kaiser, bevor es ein anderes Haus wird.</p>${stufenWahl(wahlStufe)}<div id="eds"></div><p class="n" id="err">Tippe auf ein Wappen, um es zu ändern. Mehrere Menschen spielen abwechselnd an diesem Gerät.</p>`,[['Spiel beginnen',()=>{
+  if(!setup.some(s=>s.on===1)){start();$('err').textContent='Mindestens ein Mensch muss mitspielen.';$('err').className='neg';return}
+  try{localStorage.setItem(SKEY,JSON.stringify(setup))}catch(e){}
+  seen={};trade=500;G=neuesSpiel(setup.filter(s=>s.on).map((s,i)=>({name:s.name.trim()||'Spieler '+(i+1),zu:zusatz(s),arms:s.arms,f:s.f,bot:s.on===2})),wahlStufe);try{localStorage.setItem(STKEY,wahlStufe)}catch(e){}
+  G.turn=-1;while(G.players[++G.turn].bot){botZug(G,P());jahresende(G,P())}
+  G.phase=menschen().length>1?'handover':'plan';save();render()}],['Spielstand laden',()=>staende()],...(G&&G.phase!=='over'?[['Abbrechen',render]]:[])]);
+ bindeE(true)}
+// Im laufenden Spiel Name und Wappen ändern
+function umbenennen(){const p=P(),h=HAUS_L.find(h=>h[1]===p.zu);EL=[{name:p.name,zu:p.zu||'',haus:h?h[0]:p.zu?'eigen':'hessen',arms:p.arms||'hessen',f:p.f,on:1}];
+ dlg('<h2>Name und Wappen</h2><p>Dein Spielstand bleibt dabei erhalten.</p><div id="eds"></div>',[['Übernehmen',()=>{const e=EL[0];p.name=e.name.trim()||p.name;p.zu=zusatz(e);p.arms=e.arms;p.f=e.f;save();render()}],['Abbrechen',render]]);bindeE(false)}
+/* ---------- Spielstände ---------- */
+const SPKEY=KEY+'-staende',SPMAX=10;
+const spLesen=()=>{try{const L=JSON.parse(localStorage.getItem(SPKEY));return Array.isArray(L)?L:[]}catch(e){return[]}};
+const spSchreiben=L=>{try{localStorage.setItem(SPKEY,JSON.stringify(L));return true}catch(e){return false}};
+const spName=g=>{const p=g.players[g.turn]||g.players[0];return`${voll(p)}, ${titel(p)} im Jahr ${g.year}`};
+// Fremde Codes: nur bekannte Form zulassen und Zeichen entfernen, die als HTML gelesen werden könnten
+const sauber=x=>typeof x==='string'?x.replace(/[<>&"]/g,'').slice(0,400):Array.isArray(x)?x.slice(0,400).map(sauber):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).slice(0,80).map(([k,v])=>[sauber(k),sauber(v)])):x;
+function gueltig(g){return!!g&&g.v===1&&Number.isFinite(g.year)&&Array.isArray(g.players)&&g.players.length>0&&g.players.length<5&&Number.isInteger(g.turn)&&!!g.players[g.turn]&&g.players.every(p=>p&&typeof p.name==='string'&&Array.isArray(p.hist)&&Array.isArray(p.news)&&['land','pop','grain','gold','rank','age','market','mill','palace','dome','army','mood','tax','toll','law','ration'].every(k=>Number.isFinite(p[k]))&&!!TITEL[p.rank]&&!!RECHT[p.law])}
+function spLaden(g){g=sauber(JSON.parse(JSON.stringify(g)));if(!gueltig(g))return false;if(!V[g.tab])g.tab='korn';if(g.phase==='report'&&!g.players[g.turn].report)g.phase='plan';G=g;setzeStufe(G.stufe);G.players.forEach(hausInit);seen={};trade=500;save();render();return true}
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)},ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const durch=async(u,st)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(st)).arrayBuffer());
+async function alsCode(g){const u=new TextEncoder().encode(JSON.stringify(g));if(window.CompressionStream)try{return'KK1.'+b64(await durch(u,new CompressionStream('deflate')))}catch(e){}return'KK0.'+b64(u)}
+async function ausCode(t){t=t.replace(/\s+/g,'');const u=ub64(t.slice(4));return JSON.parse(new TextDecoder().decode(t.startsWith('KK1.')?await durch(u,new DecompressionStream('deflate')):u))}
+let spFrage='';
+function staende(meldung){const L=spLesen(),laeuft=G&&G.phase!=='over',zeit=z=>new Date(z).toLocaleString('de-DE',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ dlg(`<h2>Spielstände</h2>${laeuft?`<div class="spn"><input id="spname" maxlength="60" aria-label="Name des Spielstands" value="${esc(spName(G))}"><button class="go" data-sp="neu" ${L.length>=SPMAX?'disabled':''}>Speichern</button></div>`:''}<p id="spm" class="n" role="status">${meldung||(L.length>=SPMAX?'Alle '+SPMAX+' Plätze sind belegt. Lösche zuerst einen Spielstand.':'Das laufende Spiel wird zusätzlich immer automatisch gespeichert.')}</p>
+ ${L.map(x=>`<div class="sp"><div><b>${esc(x.name)}</b><span class="n">${zeit(x.zeit)} · ${esc((STUFEN[x.g.stufe||0]||STUFEN[0]).n)}</span></div><button data-sp="laden" data-id="${x.id}">${spFrage==='laden'+x.id?'Wirklich laden?':'Laden'}</button><button data-sp="weg" data-id="${x.id}">${spFrage==='weg'+x.id?'Wirklich löschen?':'Löschen'}</button></div>`).join('')||'<p>Noch keine gespeicherten Spiele.</p>'}
+ <details class="spc" ${laeuft?'':'open'}><summary>Auf ein anderes Gerät mitnehmen</summary>${laeuft?'<p class="n">Kopiere den Code des laufenden Spiels und füge ihn auf dem anderen Gerät hier ein.</p><button data-sp="code">Code kopieren</button>':''}<textarea id="spcode" rows="3" aria-label="Code eines Spielstands" placeholder="Code hier einfügen" spellcheck="false" autocomplete="off"></textarea><button data-sp="ein">Code laden</button></details>`,[['Zurück',()=>{spFrage='';laeuft?render():start()}]])}
+$('dlg').addEventListener('click',async e=>{const b=e.target.closest('[data-sp]');if(!b)return;const a=b.dataset.sp,id=+b.dataset.id,L=spLesen(),sag=(t,schlecht)=>{const m=$('spm');if(m){m.textContent=t;m.className=schlecht?'neg':'pos'}};
+ if(a==='neu'){const n=$('spname').value.trim()||spName(G);L.unshift({id:Date.now(),name:n,zeit:Date.now(),g:G});spFrage='';if(spSchreiben(L.slice(0,SPMAX)))staende('Gespeichert: '+esc(n));else sag('Der Browser lässt das Speichern gerade nicht zu.',1);return}
+ if(a==='laden'||a==='weg'){const x=L.find(y=>y.id===id);if(!x)return staende();const laeuft=G&&G.phase!=='over';if((a==='weg'||laeuft)&&spFrage!==a+id){spFrage=a+id;staende(a==='laden'?'Dein laufendes Spiel wird dabei ersetzt. Speichere es vorher, wenn du es behalten willst.':'');return}
+  spFrage='';if(a==='weg'){spSchreiben(L.filter(y=>y.id!==id));return staende('Gelöscht.')}if(!spLaden(x.g))sag('Dieser Spielstand ist beschädigt.',1);return}
+ if(a==='code'){const c=await alsCode(G),f=$('spcode');if(!f)return;f.value=c;try{await navigator.clipboard.writeText(c);sag('Code kopiert.')}catch(e){f.focus();f.select();sag('Bitte den markierten Code von Hand kopieren.')}return}
+ if(a==='ein'){let g=null;try{g=await ausCode($('spcode').value)}catch(e){}if(!$('spcode'))return;if(!g||!gueltig(sauber(g)))return sag('Das ist kein gültiger Code. Achte darauf, dass du ihn vollständig kopiert hast.',1);if(G&&G.phase!=='over'&&spFrage!=='ein'){spFrage='ein';b.textContent='Laufendes Spiel ersetzen?';return}spFrage='';spLaden(g)}});
+const hilfe=()=>dlg(`<h2>So geht es</h2><p><b>Korn:</b> Jeder Mensch braucht einen Sack im Jahr. Mit 120 bis 150 % Ration wächst dein Volk schneller.</p><p><b>Handel:</b> Nach Missernten ist Korn teuer, nach guten Jahren billig. Die Bauernregel unten in der Landschaft stimmt meistens, aber nicht immer.</p><p><b>Bauen:</b> Erst Land und Märkte, dann Mühlen. Schloss und Dom kosten Unterhalt, bringen aber die hohen Titel.</p><p><b>Handwerk:</b> Fünf Werkstätten machen dein Land stärker und sind für fast alle Titel nötig. Fang früh an, denn eine Werkstatt lernt nur eine Stufe im Jahr.</p><p><b>Wissen & Kultur:</b> Eine Schule bringt jedes Jahr Wissen, mit dem du Entdeckungen machst. Theater und Musik heben die Stimmung. Beides liegt unter „Volk“.</p><p><b>Diplomatie:</b> Mit Geschenken gewinnst du Freunde, mit Verträgen Vorteile und Ansehen. Ohne Ansehen wird niemand Kurfürst.</p><p><b>Heer:</b> Infanterie schlägt Reiter, Reiter schlagen Bogenschützen, Bogenschützen schlagen Infanterie. Ein Kundschafter zeigt dir die genaue Aufstellung des Gegners.</p><p><b>Stimmung:</b> Hohe Steuern und harte Urteile füllen die Kasse, bis das Volk geht oder aufbegehrt.</p><p><b>Herrscherhaus:</b> In „Raue Zeiten“ und „Eiserne Zeiten“ brauchst du Erben und ein Heer an der Grenze. Beides findest du unter „Macht“. Ein roter Punkt zeigt dir, wo etwas schiefläuft.</p>`,[['Verstanden',render]]);
+$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 30.12., Nr. 28</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],['Neues Spiel',start]]);
+/* ---------- Intro ---------- */
+// Eigenes Titelstück in a-Moll, 4/4, 100 Schläge pro Minute: Trommeln, tiefe Streicher, Chorfläche. [MIDI-Ton, Schläge]
+const LIED=[[0,8],[57,3],[59,.5],[60,.5],[59,2],[52,2],[60,3],[62,.5],[64,.5],[62,2],[55,2],[65,2],[64,1],[60,1],[62,1.5],[60,.5],[59,2],[69,2],[67,1],[65,1],[64,1.5],[65,.5],[64,1],[59,1],[69,4],[69,5]];
+const AKK=[[33,45,52],[33,45,52],[33,57,64],[40,55,59],[36,55,64],[31,55,62],[29,57,60],[31,55,59],[29,57,65],[28,56,59],[33,57,64],[33,57,61]];
+let ton=null,uhr=[];
+function musik(){if(!TON.m)return;try{
+ const A=new (window.AudioContext||window.webkitAudioContext)(),M=A.createGain(),K=A.createDynamicsCompressor();M.gain.value=.8*TON.v;M.connect(K);K.connect(A.destination);ton={A,M};const t0=A.currentTime+.1,Q=.6,nb=A.createBuffer(1,A.sampleRate,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ // Streicher: zwei leicht verstimmte Stimmen mit weichem Einsatz und Vibrato
+ const streich=(m,t,d,v,cut,an=.09)=>{const b=A.createBiquadFilter(),g=A.createGain();b.type='lowpass';b.Q.value=.8;b.frequency.setValueAtTime(cut*.45,t);b.frequency.linearRampToValueAtTime(cut,t+Math.min(.5,d*.5));g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+an);g.gain.setValueAtTime(v,t+Math.max(an,d-.14));g.gain.linearRampToValueAtTime(.0001,t+d+.08);b.connect(g);g.connect(M);
+  const l=A.createOscillator(),lg=A.createGain();l.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(d>.8?hz(m)*.006:0,t+Math.min(.7,d));l.connect(lg);l.start(t);l.stop(t+d+.1);
+  [-5,6].forEach(c=>{const o=A.createOscillator();o.type='sawtooth';o.frequency.value=hz(m);o.detune.value=c;lg.connect(o.frequency);o.connect(b);o.start(t);o.stop(t+d+.1)})};
+ const ein=(typ,f,t,d,v,f2)=>{const o=A.createOscillator(),g=A.createGain();o.type=typ;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.5);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(M);o.start(t);o.stop(t+d+.05)};
+ const schlag=(t,v)=>{ein('sine',96,t,.75,v,44);const o=A.createBufferSource(),b=A.createBiquadFilter(),g=A.createGain();o.buffer=nb;b.type='lowpass';b.frequency.value=420;g.gain.setValueAtTime(v*.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(b);b.connect(g);g.connect(M);o.start(t);o.stop(t+.2)};
+ const chor=(m,t,d,v)=>[0,7].forEach(c=>{const o=A.createOscillator(),g=A.createGain();o.type='triangle';o.frequency.value=hz(m);o.detune.value=c;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.7);g.gain.linearRampToValueAtTime(.0001,t+d+.4);o.connect(g);g.connect(M);o.start(t);o.stop(t+d+.5)});
+ let t=t0;for(const[m,d]of LIED){const T=t-t0;if(m){const laut=T>18;streich(m,t,d*Q,laut?.13:.17,laut?1900:1300);if(laut)streich(m-12,t,d*Q,.1,1000);if(T>23.5)streich(m+12,t,d*Q,.05,2600)}t+=d*Q}
+ AKK.forEach((a,i)=>{const s=t0+i*4*Q,L=i===11?5*Q:4*Q;chor(a[0]+12,s,L,.1);if(i>2){chor(a[1],s,L,.045);chor(a[2],s,L,.045)}if(i>8)[1,2].forEach(k=>chor(a[k]+12,s,L,.04));
+  // Trommelmuster 3+3+2, ab Takt 3 mit gezupften Bässen
+  if(i<11)[[0,1],[1.5,.7],[3,.85]].forEach(([b,v])=>schlag(s+b*Q,v*(i<2?.42:.62)));if(i>4&&i<11)[.5,1,2,2.5,3.5].forEach(b=>schlag(s+b*Q,i>7?.24:.15));
+  if(i>1&&i<11)for(let k=0;k<8;k++)streich(a[0]+12+([0,3,6].includes(k)?0:k%2?7:0),s+k*Q/2,Q*.34,i>5?.085:.06,900,.015);
+  if(i===10){schlag(s,.8);[1,2.01,2.76].forEach((x,k)=>ein('sine',220*x,s,3.4-k*.8,.12/(k+1)))}if(i===9)for(let k=0;k<8;k++)schlag(s+2*Q+k*Q/4,.1+k*.055)});
+ schlag(t0+11*4*Q,.9);[1,2.01,2.76].forEach((x,k)=>ein('sine',110*x,t0+11*4*Q,4-k*.8,.16/(k+1)));
+}catch(e){}}
+function stille(){if(!ton)return;const{A,M}=ton;ton=null;try{M.gain.setTargetAtTime(0,A.currentTime,.15);setTimeout(()=>A.close(),900)}catch(e){}}
+function ende(){$('intro').className='s1 s2 ende';$('itext').className='';$('iplay').hidden=false;$('iplay').textContent='Zum Spiel';$('iplay').onclick=zu;$('iskip').hidden=true;$('iplay').focus()}
+function zu(){filmAn=0;uhr.forEach(clearTimeout);uhr=[];stille();$('app').inert=$('veil').inert=false;$('intro').classList.add('weg');setTimeout(()=>{$('intro').hidden=true;$('ifilm').innerHTML='';setTimeout(musikAn,500)},700);const b=$('dlg').querySelector('button');if(!$('veil').hidden&&b)b.focus()}
+// Der Film: jede Einstellung ist ein gerechnetes Bild, über das eine ruhige Kamera fährt.
+// [Bild, Beginn, Ende, Blende, Kamera am Anfang, Kamera am Ende], Kamera = [Mitte x, Mitte y, Vergrößerung]
+const FILM=[['1',0,5.9,1.4,[.46,.62,1.02],[.42,.42,1.22]],['2',5.1,10.5,1.1,[.34,.53,1.24],[.6,.47,1.26]],['3',9.8,15.2,1.1,[.62,.62,1.34],[.42,.55,1.06]],['4',14.5,19.2,1.1,[.56,.78,1.3],[.48,.40,1.1]],['5n',18.4,23.4,1.2,[.42,.58,1.3],[.46,.50,1.05]],['5g',19.9,25.4,3,[.42,.58,1.3],[.46,.50,1.05]],['6',24.2,40,1.6,[.52,.52,1.3],[.52,.42,1.04]]];
+let filmAn=0;
+const filmBild=n=>$('ifilm').querySelector(`[data-n="${n}"]`);
+function stelle(e,f,u){const W=innerWidth,H=innerHeight,k=i=>f[4][i]+(f[5][i]-f[4][i])*u,s=Math.max(W/1920,H/1080)*k(2),x=clamp(W/2-k(0)*1920*s,W-1920*s,0),y=clamp(H/2-k(1)*1080*s,H-1080*s,0);e.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`}
+function fahre(){if($('intro').hidden)return;const t=filmAn?(performance.now()-filmAn)/1000:0;
+ for(const f of FILM){const e=filmBild(f[0]),da=t>=f[1]&&t<=f[2]||(f===FILM[0]&&!filmAn);e.style.opacity=!da?0:f===FILM[0]?1:clamp((t-f[1])/f[3],0,1).toFixed(3);if(!da)continue;
+  // 5n und 5g laufen mit derselben Kamera, damit nur das Licht wechselt
+  const g=f[0]==='5g'||f[0]==='5n'?[18.4,25.4]:[f[1],f[0]==='6'?36:f[2]],q=clamp((t-g[0])/(g[1]-g[0]),0,1);stelle(e,f,TON.bw?q:.6)}
+ if(TON.bw){const F=$('ifunke').children;for(let j=0;j<F.length;j++){const p=(performance.now()/1000*(.05+h2(j,1)*.07)+h2(j,2))%1;F[j].setAttribute('cx',(h2(j,3)*100+Math.sin(t*.8+j)*2.5).toFixed(2));F[j].setAttribute('cy',(104-p*112).toFixed(2));F[j].setAttribute('opacity',(Math.sin(p*3.14)*(.4+h2(j,4)*.5)).toFixed(2))}}
+ requestAnimationFrame(fahre)}
+function film(){
+ $('iplay').hidden=true;musik();const um=(t,f)=>uhr.push(setTimeout(f,t*1000));
+ const sag=(t,d,x)=>{um(t,()=>{$('itext').textContent=x;$('itext').className='an'});um(t+d,()=>{$('itext').className=''})};
+ filmAn=performance.now();$('intro').classList.add('s1');um(19.9,()=>$('intro').classList.add('s2'));
+ sag(1,3.6,'Die Felder sind verteilt. Die Krone ist es nicht.');sag(6,3.2,'Korn macht satt.');sag(10.8,3.2,'Eisen macht stark.');sag(15.4,2.8,'Glaube macht geduldig.');sag(19,2.6,'Doch nur ein Haus trägt die Krone.');
+ // Die Wappen der Rivalen schlagen im Takt der Trommeln auf
+ const W=[...$('iwapp').children];W.forEach((e,i)=>um(21.6+i*.6,()=>e.classList.add('an')));um(24.4,()=>W.forEach(e=>e.classList.remove('an')));
+ um(24.6,ende)}
+function intro(sofort){
+ uhr.forEach(clearTimeout);uhr=[];stille();musikAus();filmAn=0;$('ifilm').innerHTML=FILM.map(f=>`<img data-n="${f[0]}" src="b/film/${f[0]}.webp" alt="" draggable="false">`).join('');$('ifunke').innerHTML=Array.from({length:26},(_,i)=>`<ellipse rx="${(.12+h2(i,5)*.2).toFixed(2)}" ry="${(.12+h2(i,5)*.22).toFixed(2)}" fill="${i%3?'#ffb04a':'#ff7a3c'}" opacity="0"/>`).join('');{const L=G&&G.phase!=='over'&&G.players.length>1?G.players.map(p=>[p.arms,p.col]):setup.filter(x=>x.on).map((x,i)=>[x.arms,FARBE[i]]);$('iwapp').innerHTML=L.slice(0,4).map(a=>wappen(a[0],100,a[1])).join('')}
+ $('intro').className='';$('intro').hidden=false;$('itext').className='';$('app').inert=$('veil').inert=true;requestAnimationFrame(fahre);
+ $('iplay').hidden=false;$('iplay').textContent=TON.m?'Intro mit Musik starten':'Intro starten';$('iplay').onclick=film;$('iskip').hidden=false;$('iskip').onclick=zu;$('iplay').focus();
+ if(sofort)setTimeout(film,60)}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('intro').hidden)zu()});
+addEventListener('resize',()=>G&&chart());
+const boot=d=>{try{G=d&&d.G||JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ // Ältere Spielstände: Computergegner bekommen nachträglich ein Wappen
+ if(G&&G.v===1){const L=['turm','berg','eule'];G.players.forEach(p=>{if(p.bot&&!p.arms)p.arms=L.shift()||'tor'})}
+ if(G&&G.v===1)setzeStufe(G.stufe);
+ if(G&&G.v===1)G.players.forEach(hausInit);
+ if(G&&G.v===1)render();else{setup=vorgabe();G=neuesSpiel([{name:setup[0].name,zu:zusatz(setup[0]),arms:setup[0].arms,bot:false}]);Object.assign(P(),{land:4200,pop:3000,market:6,mill:5,palace:4,dome:4,army:120,weather:3});hud();karte();panel();G=Object.assign(G,{phase:'over'});start()}
+ if(!(d&&d.G))intro(false)};
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({G}));
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
+}</script>
+<style>
+html{background:#1c120a}@media(max-width:860px){#hud{margin-top:calc(6px + env(safe-area-inset-top))!important}#panel{margin-bottom:calc(6px + env(safe-area-inset-bottom))!important}#veil{padding-top:calc(16px + env(safe-area-inset-top))}}
+#update{position:fixed;z-index:9;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);white-space:nowrap}
+</style>
+<button id="update" class="go" hidden>Neue Fassung laden</button>
+<script>
+// App-Teil: offline spielbar, neue Fassungen auf Knopfdruck, Spielstände vor dem Aufräumen des Browsers schützen
+if('serviceWorker'in navigator){const S=navigator.serviceWorker,b=document.getElementById('update');let neu=null,hatte=!!S.controller;
+ const zeig=w=>{neu=w;b.hidden=false};
+ S.register('sw.js').then(r=>{if(r.waiting&&S.controller)zeig(r.waiting);r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&S.controller)zeig(w)})});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})});
+  S.ready.then(r=>setTimeout(()=>r.active&&r.active.postMessage('rest'),4000))}).catch(()=>{});
+ b.onclick=()=>{b.hidden=true;neu&&neu.postMessage('los')};
+ S.addEventListener('controllerchange',()=>{if(hatte)location.reload();hatte=true})}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+</script>
+</body></html>
