@@ -42,7 +42,7 @@ button.go{background:var(--red);color:#fff}button.go:hover{background:#b83120}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="20 8 360 394"><image href="b/w/logo.webp" x="20" y="8" width="360" height="394"/></symbol></svg>
 <div id="app">
 <header id="hud"><div id="who"><span id="shield"></span><div><h1 id="nm"></h1><small id="tt"></small></div></div><div id="res"></div><button id="menu">Menü</button></header>
-<main id="map"><div id="rolle"><div id="welt"><img id="himmel" alt=""><svg id="sterne" viewBox="0 0 1600 900" aria-hidden="true"></svg><img id="wolken" alt=""><canvas id="cv" width="1920" height="1080"></canvas><canvas id="ca" width="1920" height="1080"></canvas><svg id="land" viewBox="0 0 1600 900" role="img" aria-label="Dein Reich"></svg></div></div><p id="omen"></p><button id="next"></button></main>
+<main id="map"><div id="rolle"><div id="welt"><img id="himmel" alt=""><svg id="sterne" viewBox="0 0 1600 900" aria-hidden="true"></svg><img id="wolken" alt=""><canvas id="cv" width="1920" height="1080"></canvas><canvas id="ca" width="1920" height="1080"></canvas><svg id="land" viewBox="0 0 1600 900" role="img" aria-label="Dein Reich"></svg></div></div><p id="laedt" role="status" hidden></p><p id="omen"></p><button id="next"></button></main>
 <style>
 #panel{grid-area:panel;background:#fff;display:flex;flex-direction:column;min-height:0}
 #tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
@@ -161,6 +161,8 @@ body,button,input,select,textarea{font-family:"Fira Sans","Segoe UI",sans-serif}
 @media(max-width:860px){#app.zu #land{aspect-ratio:auto}#hud,#panel{border-radius:var(--ecke)!important}}
 @media(max-height:520px){#ititel{padding-bottom:74px!important}#ititel svg{height:28vh!important;width:auto!important}#ititel h1{font-size:34px!important;margin:4px 0 0!important}#ititel p{font-size:16px!important;margin:2px 0 0!important}}
 .wa{filter:drop-shadow(0 2px 3px #0008);overflow:visible}
+#laedt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;margin:0;padding:8px 14px;background:#0b0f15d9;color:#fff2d8;border:1px solid var(--rand);border-radius:var(--ecke2);font-size:15px;text-align:center;pointer-events:none}#laedt[hidden]{display:none}@media(min-width:861px){#laedt{left:calc(50% - 208px)}}
+#land{opacity:0;transition:opacity .6s}
 </style>
 <style id="dsg">
 :root{--deep:#1c120a;--ink:#f6e7c8;--soft:#d3bd95;--line:#6b4d2c;--red:#c9552a;--gold:#e7b657;--ok:#a9c46a;--deep2:#1c120a;--tief:#0000006b;--rand:#8f6a35;--mulde:#0000008f;--ecke:10px;--ecke2:6px}
@@ -477,19 +479,30 @@ const EB={"g":{"land5":[0,0,1920,1080],"vorn5":[0,651,1534,307],"land0":[0,0,192
 const h2=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5;return s-Math.floor(s)},pfad=(d,f,o='')=>`<path d="${d}" fill="${f}" ${o}/>`;
 let DESIGN='auto',dA='';try{DESIGN=localStorage.getItem(KEY+'-design')||'auto'}catch(e){}
 const design=()=>{if(DESIGN!=='auto')return DESIGN;const h=new Date().getHours();return h>=7&&h<19?'g':'m'};
-function kleid(){const d=design();if(d===dA)return false;dA=d;document.documentElement.dataset.d=d;$('dsg').media=d==='g'?'all':'not all';$('dsm').media=d==='m'?'all':'not all';$('himmel').src=`b/himmel-${d}.webp`;$('wolken').src=`b/wolken-${d}.webp`;return true}
+function kleid(){const d=design();if(d===dA)return false;dA=d;document.documentElement.dataset.d=d;$('dsg').media=d==='g'?'all':'not all';$('dsm').media=d==='m'?'all':'not all';[['himmel'],['wolken']].forEach(([n])=>{const e=$(n);delete e.dataset.v;e.style.visibility='';e.src=`b/${n}-${d}.webp`});return true}
 const vorrat=new Map();
-const hol=n=>{let b=vorrat.get(n);if(!b){const i=new Image();b=new Promise(r=>{i.onload=()=>r(i);i.onerror=()=>{vorrat.delete(n);r(null)}});i.src='b/'+n+'.webp';vorrat.set(n,b)}return b};
+// Höchstens vier Bilder gleichzeitig laden. Was scheitert oder hängt, wird nach einer Pause erneut geholt
+let holN=0;const holQ=[];
+function holWeiter(){while(holN<4&&holQ.length){const[n,ok,v=0]=holQ.shift();holN++;
+  {const i=new Image();let zu=false;const ende=gut=>{if(zu)return;zu=true;clearTimeout(w);i.onload=i.onerror=null;holN--;if(gut||v>=5){if(!gut)vorrat.delete(n);ok(gut?i:null)}else setTimeout(()=>{holQ.unshift([n,ok,v+1]);holWeiter()},400*2**v);holWeiter()},w=setTimeout(()=>ende(false),20000);i.onload=()=>ende(true);i.onerror=()=>ende(false);i.src='b/'+n+'.webp'}}}
+const hol=n=>{let b=vorrat.get(n);if(!b){b=new Promise(ok=>holQ.push([n,ok]));vorrat.set(n,b);holWeiter()}return b};
+// Dasselbe für Wappen, Himmel und Wolken, die direkt in der Seite stehen
+addEventListener('error',e=>{const t=e.target,s=t.tagName&&t.tagName.toLowerCase();if(s!=='img'&&s!=='image')return;const v=(+t.dataset.v||0)+1;if(v>7)return;t.dataset.v=v;const a=s==='img'?'src':'href',u=t.getAttribute(a);t.style.visibility='hidden';setTimeout(()=>{if(t.getAttribute(a)!==u)return;if(s==='image'){const n=t.cloneNode();n.style.visibility='';t.replaceWith(n);return}t.removeAttribute(a);t.setAttribute(a,u)},300*2**v)},true);
+document.addEventListener('load',e=>{const t=e.target;if(t.dataset&&t.dataset.v){t.style.visibility='';delete t.dataset.v}},true);
 // Welche Bilder das Reich gerade zeigt, von hinten nach vorn
 const MZ=[7,3,6,2,1,8,4,5],WN={back:0,brau:1,schmied:2,weber:3,stein:4},zelte=p=>Math.min(5,Math.ceil(p.army/50));
 function ebenen(p){const s=clamp(Math.floor((p.pop-250)/4400*8),0,8),L=['land'+clamp(R((p.land-900)/6300*5),0,5)],d=(n,k)=>{if(k)L.push(n+k)};
  MZ.forEach(i=>{if(i<=p.mill&&i<8)L.push('muehl'+i)});L.push('burg'+p.palace);d('akad',p.bild);d('hint',s);if(bund(p,'see'))L.push('ship1');d('dom',p.dome);d('markt',Math.ceil(p.market/3));L.push('vorn'+s);d('thea',p.kunst);if(p.mill>7)L.push('muehl8');HK.forEach(k=>d('w'+WN[k],hw(p,k)));d('tent',zelte(p));return L}
 let malNr=0,gemalt='';
-async function malen(L){const d=dA,k=d+L.join();if(k===gemalt)return;const nr=++malNr,I=await Promise.all(L.map(n=>hol(d+'/'+n)));if(nr!==malNr)return;
+async function malen(L){const d=dA,k=d+L.join();if(k===gemalt){malNr++;$('laedt').hidden=true;return}const nr=++malNr;let fertig=0;const T=$('laedt'),zeig=()=>{if(nr===malNr){T.textContent=`Landschaft wird geladen, ${fertig} von ${L.length}`;T.hidden=false}},w=setTimeout(zeig,500);
+ const I=await Promise.all(L.map(n=>hol(d+'/'+n).then(i=>{fertig++;if(nr===malNr&&!T.hidden)zeig();return i})));clearTimeout(w);if(nr!==malNr)return;
+ // Fehlt noch etwas, bleibt das bisherige Bild stehen und es wird später erneut versucht
+ if(!I.every(Boolean)){T.textContent='Die Landschaft lädt noch, die Verbindung hakt';T.hidden=false;setTimeout(()=>{if(nr===malNr)malen(L)},5000);return}
+ T.hidden=true;
  const c=$('cv'),x=c.getContext('2d'),a=$('ca');
  // Das alte Bild blendet über dem neuen aus, so wachsen Gebäude weich in die Landschaft
  if(gemalt){const y=a.getContext('2d');y.clearRect(0,0,1920,1080);y.drawImage(c,0,0);a.style.transition='none';a.style.opacity=1;a.getBoundingClientRect();a.style.transition=TON.bw?'opacity 1.2s':'none';a.style.opacity=0}
- x.clearRect(0,0,1920,1080);L.forEach((n,i)=>{const e=EB[d][n];if(I[i]&&e)x.drawImage(I[i],e[0],e[1],e[2],e[3])});gemalt=I.every(Boolean)?k:'?'}
+ x.clearRect(0,0,1920,1080);L.forEach((n,i)=>{const e=EB[d][n];if(I[i]&&e)x.drawImage(I[i],e[0],e[1],e[2],e[3])});gemalt=k;$('land').style.opacity=1}
 function karte(){kleid();const p=P(),L=ebenen(p),N=dA==='m';malen(L);
  $('welt').style.filter=['saturate(.62) brightness(.86)','saturate(.82) brightness(.94)','none','saturate(1.05) brightness(1.02)','saturate(1.12) brightness(1.05)'][p.weather]||'none';
  const hit=(tab,t,f)=>`<g class="hit" data-tab="${tab}"><title>${t}</title>${f}</g>`,feld=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18"/>`,A=n=>ANK[n]||[];
@@ -778,7 +791,7 @@ $('dlg').addEventListener('click',async e=>{const b=e.target.closest('[data-sp]'
  if(a==='code'){const c=await alsCode(G),f=$('spcode');if(!f)return;f.value=c;try{await navigator.clipboard.writeText(c);sag('Code kopiert.')}catch(e){f.focus();f.select();sag('Bitte den markierten Code von Hand kopieren.')}return}
  if(a==='ein'){let g=null;try{g=await ausCode($('spcode').value)}catch(e){}if(!$('spcode'))return;if(!g||!gueltig(sauber(g)))return sag('Das ist kein gültiger Code. Achte darauf, dass du ihn vollständig kopiert hast.',1);if(G&&G.phase!=='over'&&spFrage!=='ein'){spFrage='ein';b.textContent='Laufendes Spiel ersetzen?';return}spFrage='';spLaden(g)}});
 const hilfe=()=>dlg(`<h2>So geht es</h2><p><b>Korn:</b> Jeder Mensch braucht einen Sack im Jahr. Mit 120 bis 150 % Ration wächst dein Volk schneller.</p><p><b>Handel:</b> Nach Missernten ist Korn teuer, nach guten Jahren billig. Die Bauernregel unten in der Landschaft stimmt meistens, aber nicht immer.</p><p><b>Bauen:</b> Erst Land und Märkte, dann Mühlen. Schloss und Dom kosten Unterhalt, bringen aber die hohen Titel.</p><p><b>Handwerk:</b> Fünf Werkstätten machen dein Land stärker und sind für fast alle Titel nötig. Fang früh an, denn eine Werkstatt lernt nur eine Stufe im Jahr.</p><p><b>Wissen & Kultur:</b> Eine Schule bringt jedes Jahr Wissen, mit dem du Entdeckungen machst. Theater und Musik heben die Stimmung. Beides liegt unter „Volk“.</p><p><b>Diplomatie:</b> Mit Geschenken gewinnst du Freunde, mit Verträgen Vorteile und Ansehen. Ohne Ansehen wird niemand Kurfürst.</p><p><b>Heer:</b> Infanterie schlägt Reiter, Reiter schlagen Bogenschützen, Bogenschützen schlagen Infanterie. Ein Kundschafter zeigt dir die genaue Aufstellung des Gegners.</p><p><b>Stimmung:</b> Hohe Steuern und harte Urteile füllen die Kasse, bis das Volk geht oder aufbegehrt.</p><p><b>Herrscherhaus:</b> In „Raue Zeiten“ und „Eiserne Zeiten“ brauchst du Erben und ein Heer an der Grenze. Beides findest du unter „Macht“. Ein roter Punkt zeigt dir, wo etwas schiefläuft.</p>`,[['Verstanden',render]]);
-$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 30.12., Nr. 30</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],['Neues Spiel',start]]);
+$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 30.12., Nr. 31</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],['Neues Spiel',start]]);
 /* ---------- Intro ---------- */
 // Eigenes Titelstück in a-Moll, 4/4, 100 Schläge pro Minute: Trommeln, tiefe Streicher, Chorfläche. [MIDI-Ton, Schläge]
 const LIED=[[0,8],[57,3],[59,.5],[60,.5],[59,2],[52,2],[60,3],[62,.5],[64,.5],[62,2],[55,2],[65,2],[64,1],[60,1],[62,1.5],[60,.5],[59,2],[69,2],[67,1],[65,1],[64,1.5],[65,.5],[64,1],[59,1],[69,4],[69,5]];
