@@ -155,11 +155,12 @@ body,button,input,select,textarea{font-family:"Fira Sans","Segoe UI",sans-serif}
 .wahl button{border:0!important;background:none!important}.wahl [aria-pressed=true]{background:var(--gold)!important}.wahl button:hover{background:#ffffff1c!important}
 .seg button[aria-pressed=true]{background:var(--gold)!important;color:var(--deep2)!important}
 .dsw{display:grid;gap:6px}.dsw>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ton .dsw button{display:block;text-align:center;padding:5px 5px 7px;font-size:15px;line-height:1.15}.dsw button::before{content:'';display:block;margin-bottom:5px;height:52px;border-radius:4px;background:var(--b) center 40%/cover}.dsw [aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-1px}
-#intro{background:#05070c!important}#ifilm{position:absolute;inset:0;overflow:hidden}#ifilm img{position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;transform-origin:0 0;opacity:0;will-change:transform,opacity}
+#intro{background:#05070c!important}#ifilm{position:absolute;inset:0;overflow:hidden}#ifilm canvas{position:absolute;inset:0;width:100%;height:100%}
 #intro::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 45%,#000a 100%),linear-gradient(#0000 60%,#0009);transition:background 2s}#intro:not(.s1)::before{background:#0000008c}#ifunke,#iwapp,.balken,#itext,#ititel,#ibtn{z-index:2}
 .balken{background:#000}#itext{text-shadow:0 1px 2px #000,0 0 22px #000!important;color:#fbeed2;font-weight:700}#ititel{background:radial-gradient(ellipse,#1a0d0592 0,#1a0d0550 60%,#1a0d0533)!important}#ititel h1{color:#ffe0a0;text-shadow:0 2px 0 #5b2d0c,0 6px 30px #000}#ititel p{color:#fff2d8;text-shadow:0 1px 8px #000;font-size:clamp(18px,3vw,24px)}#ititel svg{filter:drop-shadow(0 8px 22px #000a)}#iwapp svg{filter:drop-shadow(0 6px 16px #000c)}
 #ibtn button{background:linear-gradient(#6a4a26,#442c14);border:1px solid #9a7338;border-radius:6px;color:#f6e7c8!important}#ibtn button.go{background:linear-gradient(#cf6a36,#8e3517)!important;border-color:#e7b657!important}
 @media(max-width:860px){#app.zu #land{aspect-ratio:auto}#hud,#panel{border-radius:var(--ecke)!important}}
+@media(max-height:520px){#ititel{padding-bottom:74px!important}#ititel svg{height:28vh!important;width:auto!important}#ititel h1{font-size:34px!important;margin:4px 0 0!important}#ititel p{font-size:16px!important;margin:2px 0 0!important}}
 </style>
 <style id="dsg">
 :root{--deep:#1c120a;--ink:#f6e7c8;--soft:#d3bd95;--line:#6b4d2c;--red:#c9552a;--gold:#e7b657;--ok:#a9c46a;--deep2:#1c120a;--tief:#0000006b;--rand:#8f6a35;--mulde:#0000008f;--ecke:10px;--ecke2:6px}
@@ -776,14 +777,14 @@ $('dlg').addEventListener('click',async e=>{const b=e.target.closest('[data-sp]'
  if(a==='code'){const c=await alsCode(G),f=$('spcode');if(!f)return;f.value=c;try{await navigator.clipboard.writeText(c);sag('Code kopiert.')}catch(e){f.focus();f.select();sag('Bitte den markierten Code von Hand kopieren.')}return}
  if(a==='ein'){let g=null;try{g=await ausCode($('spcode').value)}catch(e){}if(!$('spcode'))return;if(!g||!gueltig(sauber(g)))return sag('Das ist kein gültiger Code. Achte darauf, dass du ihn vollständig kopiert hast.',1);if(G&&G.phase!=='over'&&spFrage!=='ein'){spFrage='ein';b.textContent='Laufendes Spiel ersetzen?';return}spFrage='';spLaden(g)}});
 const hilfe=()=>dlg(`<h2>So geht es</h2><p><b>Korn:</b> Jeder Mensch braucht einen Sack im Jahr. Mit 120 bis 150 % Ration wächst dein Volk schneller.</p><p><b>Handel:</b> Nach Missernten ist Korn teuer, nach guten Jahren billig. Die Bauernregel unten in der Landschaft stimmt meistens, aber nicht immer.</p><p><b>Bauen:</b> Erst Land und Märkte, dann Mühlen. Schloss und Dom kosten Unterhalt, bringen aber die hohen Titel.</p><p><b>Handwerk:</b> Fünf Werkstätten machen dein Land stärker und sind für fast alle Titel nötig. Fang früh an, denn eine Werkstatt lernt nur eine Stufe im Jahr.</p><p><b>Wissen & Kultur:</b> Eine Schule bringt jedes Jahr Wissen, mit dem du Entdeckungen machst. Theater und Musik heben die Stimmung. Beides liegt unter „Volk“.</p><p><b>Diplomatie:</b> Mit Geschenken gewinnst du Freunde, mit Verträgen Vorteile und Ansehen. Ohne Ansehen wird niemand Kurfürst.</p><p><b>Heer:</b> Infanterie schlägt Reiter, Reiter schlagen Bogenschützen, Bogenschützen schlagen Infanterie. Ein Kundschafter zeigt dir die genaue Aufstellung des Gegners.</p><p><b>Stimmung:</b> Hohe Steuern und harte Urteile füllen die Kasse, bis das Volk geht oder aufbegehrt.</p><p><b>Herrscherhaus:</b> In „Raue Zeiten“ und „Eiserne Zeiten“ brauchst du Erben und ein Heer an der Grenze. Beides findest du unter „Macht“. Ein roter Punkt zeigt dir, wo etwas schiefläuft.</p>`,[['Verstanden',render]]);
-$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 30.12., Nr. 28</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],['Neues Spiel',start]]);
+$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 30.12., Nr. 29</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],['Neues Spiel',start]]);
 /* ---------- Intro ---------- */
 // Eigenes Titelstück in a-Moll, 4/4, 100 Schläge pro Minute: Trommeln, tiefe Streicher, Chorfläche. [MIDI-Ton, Schläge]
 const LIED=[[0,8],[57,3],[59,.5],[60,.5],[59,2],[52,2],[60,3],[62,.5],[64,.5],[62,2],[55,2],[65,2],[64,1],[60,1],[62,1.5],[60,.5],[59,2],[69,2],[67,1],[65,1],[64,1.5],[65,.5],[64,1],[59,1],[69,4],[69,5]];
 const AKK=[[33,45,52],[33,45,52],[33,57,64],[40,55,59],[36,55,64],[31,55,62],[29,57,60],[31,55,59],[29,57,65],[28,56,59],[33,57,64],[33,57,61]];
 let ton=null,uhr=[];
 function musik(){if(!TON.m)return;try{
- const A=new (window.AudioContext||window.webkitAudioContext)(),M=A.createGain(),K=A.createDynamicsCompressor();M.gain.value=.8*TON.v;M.connect(K);K.connect(A.destination);ton={A,M};const t0=A.currentTime+.1,Q=.6,nb=A.createBuffer(1,A.sampleRate,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const A=filmTon||new (window.AudioContext||window.webkitAudioContext)(),M=A.createGain(),K=A.createDynamicsCompressor();M.gain.value=.8*TON.v;M.connect(K);K.connect(A.destination);ton={A,M};filmTon=null;const t0=A.currentTime+.1,Q=.6,nb=A.createBuffer(1,A.sampleRate,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
  // Streicher: zwei leicht verstimmte Stimmen mit weichem Einsatz und Vibrato
  const streich=(m,t,d,v,cut,an=.09)=>{const b=A.createBiquadFilter(),g=A.createGain();b.type='lowpass';b.Q.value=.8;b.frequency.setValueAtTime(cut*.45,t);b.frequency.linearRampToValueAtTime(cut,t+Math.min(.5,d*.5));g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+an);g.gain.setValueAtTime(v,t+Math.max(an,d-.14));g.gain.linearRampToValueAtTime(.0001,t+d+.08);b.connect(g);g.connect(M);
   const l=A.createOscillator(),lg=A.createGain();l.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(d>.8?hz(m)*.006:0,t+Math.min(.7,d));l.connect(lg);l.start(t);l.stop(t+d+.1);
@@ -801,21 +802,29 @@ function musik(){if(!TON.m)return;try{
 }catch(e){}}
 function stille(){if(!ton)return;const{A,M}=ton;ton=null;try{M.gain.setTargetAtTime(0,A.currentTime,.15);setTimeout(()=>A.close(),900)}catch(e){}}
 function ende(){$('intro').className='s1 s2 ende';$('itext').className='';$('iplay').hidden=false;$('iplay').textContent='Zum Spiel';$('iplay').onclick=zu;$('iskip').hidden=true;$('iplay').focus()}
-function zu(){filmAn=0;uhr.forEach(clearTimeout);uhr=[];stille();$('app').inert=$('veil').inert=false;$('intro').classList.add('weg');setTimeout(()=>{$('intro').hidden=true;$('ifilm').innerHTML='';setTimeout(musikAn,500)},700);const b=$('dlg').querySelector('button');if(!$('veil').hidden&&b)b.focus()}
+function zu(){filmAn=0;filmNr++;if(filmTon){filmTon.close();filmTon=null}uhr.forEach(clearTimeout);uhr=[];stille();$('app').inert=$('veil').inert=false;$('intro').classList.add('weg');setTimeout(()=>{$('intro').hidden=true;$('ifilm').innerHTML='';filmB={};FILM.forEach(f=>vorrat.delete('film/'+f[0]));setTimeout(musikAn,500)},700);const b=$('dlg').querySelector('button');if(!$('veil').hidden&&b)b.focus()}
 // Der Film: jede Einstellung ist ein gerechnetes Bild, über das eine ruhige Kamera fährt.
 // [Bild, Beginn, Ende, Blende, Kamera am Anfang, Kamera am Ende], Kamera = [Mitte x, Mitte y, Vergrößerung]
 const FILM=[['1',0,5.9,1.4,[.46,.62,1.02],[.42,.42,1.22]],['2',5.1,10.5,1.1,[.34,.53,1.24],[.6,.47,1.26]],['3',9.8,15.2,1.1,[.62,.62,1.34],[.42,.55,1.06]],['4',14.5,19.2,1.1,[.56,.78,1.3],[.48,.40,1.1]],['5n',18.4,23.4,1.2,[.42,.58,1.3],[.46,.50,1.05]],['5g',19.9,25.4,3,[.42,.58,1.3],[.46,.50,1.05]],['6',24.2,40,1.6,[.52,.52,1.3],[.52,.42,1.04]]];
-let filmAn=0;
-const filmBild=n=>$('ifilm').querySelector(`[data-n="${n}"]`);
-function stelle(e,f,u){const W=innerWidth,H=innerHeight,k=i=>f[4][i]+(f[5][i]-f[4][i])*u,s=Math.max(W/1920,H/1080)*k(2),x=clamp(W/2-k(0)*1920*s,W-1920*s,0),y=clamp(H/2-k(1)*1080*s,H-1080*s,0);e.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`}
-function fahre(){if($('intro').hidden)return;const t=filmAn?(performance.now()-filmAn)/1000:0;
- for(const f of FILM){const e=filmBild(f[0]),da=t>=f[1]&&t<=f[2]||(f===FILM[0]&&!filmAn);e.style.opacity=!da?0:f===FILM[0]?1:clamp((t-f[1])/f[3],0,1).toFixed(3);if(!da)continue;
-  // 5n und 5g laufen mit derselben Kamera, damit nur das Licht wechselt
-  const g=f[0]==='5g'||f[0]==='5n'?[18.4,25.4]:[f[1],f[0]==='6'?36:f[2]],q=clamp((t-g[0])/(g[1]-g[0]),0,1);stelle(e,f,TON.bw?q:.6)}
+let filmAn=0,filmB={},filmNr=0;
+// Alles läuft über eine einzige Zeichenfläche in Bildschirmgröße. Sieben große Bilder übereinander überfordern den Grafikspeicher vieler Handys
+function stelle(x,W,H,b,f,u,a){const k=i=>f[4][i]+(f[5][i]-f[4][i])*u,s=Math.max(W/1920,H/1080)*k(2),w=W/s,h=H/s;x.globalAlpha=a;x.drawImage(b,clamp(k(0)*1920-w/2,0,1920-w),clamp(k(1)*1080-h/2,0,1080-h),w,h,0,0,W,H)}
+function fahre(nr){if($('intro').hidden||nr!==filmNr)return;const t=filmAn?(performance.now()-filmAn)/1000:0,c=$('ifilm').firstChild;
+ if(c){const q=Math.min(devicePixelRatio||1,1600/Math.max(innerWidth,innerHeight)),W=R(innerWidth*q),H=R(innerHeight*q);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const x=c.getContext('2d');x.globalAlpha=1;x.fillStyle='#05070c';x.fillRect(0,0,W,H);
+  for(const f of FILM){const b=filmB[f[0]];if(!b||!(t>=f[1]&&t<=f[2]||(f===FILM[0]&&!filmAn)))continue;
+   // 5n und 5g laufen mit derselben Kamera, damit nur das Licht wechselt
+   const g=f[0]==='5g'||f[0]==='5n'?[18.4,25.4]:[f[1],f[0]==='6'?36:f[2]],u=clamp((t-g[0])/(g[1]-g[0]),0,1);stelle(x,W,H,b,f,TON.bw?u:.6,f===FILM[0]?1:clamp((t-f[1])/f[3],0,1))}}
  if(TON.bw){const F=$('ifunke').children;for(let j=0;j<F.length;j++){const p=(performance.now()/1000*(.05+h2(j,1)*.07)+h2(j,2))%1;F[j].setAttribute('cx',(h2(j,3)*100+Math.sin(t*.8+j)*2.5).toFixed(2));F[j].setAttribute('cy',(104-p*112).toFixed(2));F[j].setAttribute('opacity',(Math.sin(p*3.14)*(.4+h2(j,4)*.5)).toFixed(2))}}
- requestAnimationFrame(fahre)}
+ requestAnimationFrame(()=>fahre(nr))}
+let filmTon=null;
+// Der Ton muss direkt beim Antippen geöffnet werden, sonst bleibt er am Handy stumm
+function tonAuf(){if(TON.m&&!filmTon){filmTon=new (window.AudioContext||window.webkitAudioContext)();filmTon.resume&&filmTon.resume()}}
+// Erst alle Bilder laden (höchstens 12 Sekunden warten), dann Musik und Film gemeinsam starten
+async function filmStart(){const b=$('iplay'),nr=filmNr;b.disabled=true;b.textContent='Lädt …';try{tonAuf()}catch(e){}
+ await Promise.race([Promise.all(FILM.map(f=>hol('film/'+f[0]).then(i=>{if(i&&nr===filmNr)filmB[f[0]]=i}))),new Promise(r=>setTimeout(r,12000))]);b.disabled=false;if(nr===filmNr&&!$('intro').hidden&&!$('intro').classList.contains('weg'))film()}
 function film(){
- $('iplay').hidden=true;musik();const um=(t,f)=>uhr.push(setTimeout(f,t*1000));
+ $('iplay').hidden=true;try{musik()}catch(e){}const um=(t,f)=>uhr.push(setTimeout(f,t*1000));
  const sag=(t,d,x)=>{um(t,()=>{$('itext').textContent=x;$('itext').className='an'});um(t+d,()=>{$('itext').className=''})};
  filmAn=performance.now();$('intro').classList.add('s1');um(19.9,()=>$('intro').classList.add('s2'));
  sag(1,3.6,'Die Felder sind verteilt. Die Krone ist es nicht.');sag(6,3.2,'Korn macht satt.');sag(10.8,3.2,'Eisen macht stark.');sag(15.4,2.8,'Glaube macht geduldig.');sag(19,2.6,'Doch nur ein Haus trägt die Krone.');
@@ -823,10 +832,10 @@ function film(){
  const W=[...$('iwapp').children];W.forEach((e,i)=>um(21.6+i*.6,()=>e.classList.add('an')));um(24.4,()=>W.forEach(e=>e.classList.remove('an')));
  um(24.6,ende)}
 function intro(sofort){
- uhr.forEach(clearTimeout);uhr=[];stille();musikAus();filmAn=0;$('ifilm').innerHTML=FILM.map(f=>`<img data-n="${f[0]}" src="b/film/${f[0]}.webp" alt="" draggable="false">`).join('');$('ifunke').innerHTML=Array.from({length:26},(_,i)=>`<ellipse rx="${(.12+h2(i,5)*.2).toFixed(2)}" ry="${(.12+h2(i,5)*.22).toFixed(2)}" fill="${i%3?'#ffb04a':'#ff7a3c'}" opacity="0"/>`).join('');{const L=G&&G.phase!=='over'&&G.players.length>1?G.players.map(p=>[p.arms,p.col]):setup.filter(x=>x.on).map((x,i)=>[x.arms,FARBE[i]]);$('iwapp').innerHTML=L.slice(0,4).map(a=>wappen(a[0],100,a[1])).join('')}
- $('intro').className='';$('intro').hidden=false;$('itext').className='';$('app').inert=$('veil').inert=true;requestAnimationFrame(fahre);
- $('iplay').hidden=false;$('iplay').textContent=TON.m?'Intro mit Musik starten':'Intro starten';$('iplay').onclick=film;$('iskip').hidden=false;$('iskip').onclick=zu;$('iplay').focus();
- if(sofort)setTimeout(film,60)}
+ uhr.forEach(clearTimeout);uhr=[];stille();musikAus();filmAn=0;filmB={};{const nr=++filmNr;$('ifilm').innerHTML='<canvas></canvas>';FILM.forEach(f=>hol('film/'+f[0]).then(i=>{if(i&&nr===filmNr)filmB[f[0]]=i}));requestAnimationFrame(()=>fahre(nr))}$('ifunke').innerHTML=Array.from({length:26},(_,i)=>`<ellipse rx="${(.12+h2(i,5)*.2).toFixed(2)}" ry="${(.12+h2(i,5)*.22).toFixed(2)}" fill="${i%3?'#ffb04a':'#ff7a3c'}" opacity="0"/>`).join('');{const L=G&&G.phase!=='over'&&G.players.length>1?G.players.map(p=>[p.arms,p.col]):setup.filter(x=>x.on).map((x,i)=>[x.arms,FARBE[i]]);$('iwapp').innerHTML=L.slice(0,4).map(a=>wappen(a[0],100,a[1])).join('')}
+ $('intro').className='';$('intro').hidden=false;$('itext').className='';$('app').inert=$('veil').inert=true;
+ $('iplay').hidden=false;$('iplay').textContent=TON.m?'Intro mit Musik starten':'Intro starten';$('iplay').disabled=false;$('iplay').onclick=filmStart;$('iskip').hidden=false;$('iskip').onclick=zu;$('iplay').focus();
+ if(sofort)filmStart()}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('intro').hidden)zu()});
 addEventListener('resize',()=>G&&chart());
 const boot=d=>{try{G=d&&d.G||JSON.parse(localStorage.getItem(KEY))}catch(e){}
