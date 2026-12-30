@@ -663,13 +663,13 @@ function takt(ms){requestAnimationFrame(takt);if(!TON.bw||ms-letzt<38)return;let
  if(bildNr%4===0)alle('stern',(e,i)=>e.setAttribute('opacity',(.55+S(3+i%4,i)*.4).toFixed(2)))}
 requestAnimationFrame(takt);
 /* ---------- Ton ---------- */
-// Alles wird live im Browser erzeugt, es gibt keine Tondateien. m = Musik, e = Effekte, v = Lautstärke
+// m = Musik, e = Geräusche, u = Umgebung, v = Lautstärke. Die einfachen Browserklänge hier sind nur noch der Ersatz, falls eine Datei fehlt
 const TON={m:true,e:true,v:.6};try{Object.assign(TON,JSON.parse(localStorage.getItem(KEY+'-ton'))||{})}catch(e){}
-if(TON.bw===undefined)TON.bw=true;
+if(TON.bw===undefined)TON.bw=true;if(TON.u===undefined)TON.u=TON.e;
 const bewegung=()=>{document.documentElement.classList.toggle('beweg',TON.bw);document.documentElement.classList.toggle('starr',!TON.bw)};bewegung();
 const tonMerken=()=>{try{localStorage.setItem(KEY+'-ton',JSON.stringify(TON))}catch(e){}};
 let AC=null,aus=null,spieler=null,rausch=null;
-function tonAn(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const k=AC.createDynamicsCompressor();aus=AC.createGain();aus.gain.value=TON.v;aus.connect(k);k.connect(AC.destination);
+function tonAn(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const k=AC.createDynamicsCompressor();k.threshold.value=-10;k.ratio.value=4;aus=AC.createGain();aus.gain.value=TON.v;aus.connect(k);k.connect(AC.destination);
   rausch=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=rausch.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  if(AC.state!=='running'&&!document.hidden)AC.resume().catch(()=>{});return true}catch(e){return false}}
 const hz=m=>440*2**((m-69)/12);
@@ -692,7 +692,6 @@ const EFFEKT={
  warnung:t=>{[0,.3].forEach(x=>klang(92,t+x,.45,.5,'sine',58));klang(233,t+.05,.7,.09,'sawtooth',185,null,.05)},
  tod:t=>[0,1.1,2.2].forEach(x=>glocke(147,t+x,.2)),
  titel:t=>{[[69,0,.14],[69,.16,.14],[69,.32,.14],[74,.48,.42],[69,.92,.2],[74,1.14,.2],[78,1.36,1.25]].forEach(a=>blech(a[0],t+a[1],a[2],.11));[62,66,69].forEach(n=>blech(n,t+1.36,1.25,.05));[0,.48,1.36,1.48,1.6].forEach(x=>klang(110,t+x,.4,.4,'sine',68));glocke(587,t+1.4,.07)}};
-function effekt(n,warte){if(!TON.e||!tonAn())return;try{EFFEKT[n](AC.currentTime+.02+(warte||0))}catch(e){}}
 // Hintergrundmusik im Dreivierteltakt. Jeder Takt: [Bass und Akkord, Melodie als [MIDI-Ton, Schläge]]
 const D_=[50,62,66,69],G_=[43,62,67,71],A_=[45,61,64,69],H_=[47,62,66,71],E_=[40,64,67,71],F_=[42,61,66,69];
 const TEIL={
@@ -701,19 +700,58 @@ const TEIL={
  c:[[H_,[[74,1],[78,2]]],[F_,[[73,1],[69,2]]],[G_,[[71,1],[74,1],[79,1]]],[D_,[[78,3]]],[E_,[[79,1],[76,1],[71,1]]],[H_,[[74,2],[73,1]]],[G_,[[71,1],[74,1],[71,1]]],[A_,[[73,3]]]],
  z:[[D_,[]],[G_,[]],[E_,[]],[A_,[]],[D_,[]],[H_,[]],[G_,[]],[A_,[]]]};
 const STUECK=['z','a','b','c','b','z','c','a','b'].flatMap(k=>TEIL[k]);
-function musikAn(){if(spieler||!TON.m||!$('intro').hidden||document.hidden||!tonAn())return;
+function musikEinfach(){if(spieler||!TON.m||!$('intro').hidden||document.hidden||!tonAn())return;
  const g=AC.createGain(),b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=2600;g.gain.setValueAtTime(.0001,AC.currentTime);g.gain.linearRampToValueAtTime(.55,AC.currentTime+3);g.connect(b);b.connect(aus);
  const S=spieler={g,i:0,t:AC.currentTime+.2},Q=.6;
  const plan=()=>{while(S.t<AC.currentTime+2.2){const[a,m]=STUECK[S.i%STUECK.length];klang(hz(a[0]),S.t,1.7,.2,'triangle',0,g);[1,2,3,2,3].forEach((k,n)=>klang(hz(a[k]),S.t+(n+1)*Q/2,.75,.075,'triangle',0,g));
    let t=S.t;m.forEach(([n,d])=>{klang(hz(n),t,d*Q*.97,.085,'sine',0,g,.05);klang(hz(n)*2,t,d*Q*.8,.014,'sine',0,g,.05);t+=d*Q});S.t+=3*Q;S.i++}};
  plan();S.uhr=setInterval(()=>{if(AC.state==='running')plan()},400)}
-function musikAus(){const S=spieler;if(!S)return;spieler=null;clearInterval(S.uhr);try{S.g.gain.cancelScheduledValues(AC.currentTime);S.g.gain.setTargetAtTime(0,AC.currentTime,.15);setTimeout(()=>S.g.disconnect(),900)}catch(e){}}
+/* ---------- Fertige Klänge ---------- */
+// Musik und Geräusche liegen als Dateien in b/ton. Solange eine noch lädt, springt der einfache Browserklang ein
+const DAUERT={tag1:81.84,tag2:92.31,nacht1:76.19,nacht2:99.31};
+const tonNetz=new Map(),proben=new Map();let tonN=0;const tonQ=[];
+function tonWeiter(){while(tonN<3&&tonQ.length){const[n,ok,v=0]=tonQ.shift();tonN++;fetch('b/ton/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ok,()=>{if(v>=4){tonNetz.delete(n);ok(null)}else setTimeout(()=>{tonQ.push([n,ok,v+1]);tonWeiter()},600*2**v)}).finally(()=>{tonN--;tonWeiter()})}}
+const tonDatei=(n,eilig)=>{let b=tonNetz.get(n);if(!b){b=new Promise(ok=>tonQ[eilig?'unshift':'push']([n,ok]));tonNetz.set(n,b);tonWeiter()}return b};
+// Entpackt wird mit 32 kHz, das spart am Handy ein Drittel Speicher
+function entpacke(d){return new Promise((ok,nein)=>{let C;try{C=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,1,32000)}catch(e){C=AC||new (window.AudioContext||window.webkitAudioContext)()}const p=C.decodeAudioData(d.slice(0),ok,nein);if(p&&p.catch)p.catch(nein)})}
+function probe(n,eilig){let b=proben.get(n);if(!b){b=tonDatei(n,eilig).then(d=>d&&entpacke(d)).catch(()=>null).then(x=>{if(x){b.da=x;return x}proben.delete(n);tonNetz.delete(n);return null});proben.set(n,b)}return b}
+// Einen Klang abspielen: Lautstärke, Beginn, Richtung links/rechts, Ziel
+function spiele(x,v,t,pan,ziel){const o=AC.createBufferSource(),g=AC.createGain();o.buffer=x;g.gain.value=v;o.connect(g);if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(ziel||aus)}else g.connect(ziel||aus);o.start(t||AC.currentTime);return{o,g}}
+const LAUT={klick:.35,nein:.55,muenze:.55,korn:.6,bau:.7,trommel:.7,kampf:.75,sieg:.8,verloren:.75,titel:.85,jahr:.6,tod:.75,warnung:.75};
+function effekt(n,warte){if(!TON.e||!tonAn())return;try{const b=probe('e_'+n);if(b.da)spiele(b.da,LAUT[n]||.7,AC.currentTime+.01+(warte||0));else EFFEKT[n](AC.currentTime+.02+(warte||0))}catch(e){}}
+let vorgeladen=false;
+function vorladen(){if(vorgeladen)return;vorgeladen=true;if(TON.e)Object.keys(EFFEKT).forEach(n=>probe('e_'+n))}
+// Hintergrundmusik: tagsüber zwei Stücke, in der Mondnacht zwei andere, mit kurzer Pause dazwischen
+function musikAn(){if(spieler||!TON.m||!$('intro').hidden||document.hidden||!tonAn())return;
+ const S=spieler={g:AC.createGain(),d:dA,i:Math.random()<.5?0:1,ab:0,warte:false};S.g.connect(aus);S.g.gain.value=.95;
+ const weiter=async()=>{if(spieler!==S||AC.state!=='running')return;
+  if(S.d!==dA){musikAus(1.2);setTimeout(musikAn,1600);return}
+  if(S.warte||AC.currentTime<S.ab)return;S.warte=true;const n=(S.d==='m'?['nacht1','nacht2']:['tag1','tag2'])[S.i++%2],x=await probe(n,true);proben.delete(n);if(spieler!==S)return;S.warte=false;
+  if(!x){clearInterval(S.uhr);S.g.disconnect();spieler=null;musikEinfach();return}
+  const e=spiele(x,1,AC.currentTime+.05,0,S.g);S.o=e.o;S.ab=AC.currentTime+DAUERT[n]+9};
+ weiter();S.uhr=setInterval(weiter,700)}
+function musikAus(lang){const S=spieler;if(!S)return;spieler=null;clearInterval(S.uhr);const d=lang||.15;try{S.g.gain.cancelScheduledValues(AC.currentTime);S.g.gain.setTargetAtTime(0,AC.currentTime,d/2);setTimeout(()=>{try{S.o&&S.o.stop()}catch(e){}S.g.disconnect()},d*3000+500)}catch(e){}}
+// Umgebung: Vögel oder Grillen, Feuer und Markt als Teppich, dazu ab und zu ein Klang aus dem Dorf
+const teppich={};let dorfAb=0;
+function umgebung(){const an=TON.u&&AC&&AC.state==='running'&&!document.hidden&&$('intro').hidden&&G&&G.phase!=='over',N=dA==='m',p=G&&P(),Z={};
+ if(an){Z[N?'u_nacht':'u_tag']=N?.42:.48;const z=zelte(p);if(z||N)Z.u_feuer=N?(z?.42:.17):.13;if(p.market)Z.u_markt=N?.07:.12+.024*p.market}
+ for(const n of['u_tag','u_nacht','u_feuer','u_markt']){let T=teppich[n];const v=Z[n]||0;if(!T){if(!v)continue;T=teppich[n]={g:AC.createGain(),ab:0,v:0};T.g.gain.value=0;T.g.connect(aus)}
+  if(AC&&T.v!==v){T.v=v;T.g.gain.setTargetAtTime(v,AC.currentTime,1.3)}
+  if(!v)continue;const x=probe(n).da;if(!x)continue;const t=AC.currentTime,F=2.5;if(t<T.ab-F-1.5)continue;
+  // Stücke überlappen und blenden ineinander, damit keine Naht zu hören ist
+  const s=Math.max(t+.05,T.ab-F),D=x.duration-.15,e=spiele(x,0,s,0,T.g),K=[];for(let i=0;i<=16;i++)K.push(Math.sin(i/16*Math.PI/2));e.g.gain.setValueAtTime(0,s);e.g.gain.setValueCurveAtTime(new Float32Array(K),s,F);e.g.gain.setValueCurveAtTime(new Float32Array(K.slice().reverse()),s+D-F,F-.01);e.o.stop(s+D);T.ab=s+D}
+ if(!an){dorfAb=0;return}
+ const t=AC.currentTime;if(!dorfAb)dorfAb=t+6+Math.random()*6;if(t<dorfAb)return;dorfAb=t+11+Math.random()*16;
+ const W=N?[['eule',.34,.5],['eule',.24,-.6]]:[['hahn',.16,-.5]];
+ if(!N&&hw(p,'schmied'))W.push(['schmied',.26,-.15],['schmied',.20,-.15]);if(p.dome>3)W.push(['dom',N?.20:.30,.35]);if(!N&&(p.army||p.market>2))W.push(['hufe',.42,0]);if(p.mill&&!N)W.push(['muehle',.28,.7]);
+ const[n,v,q]=W[Math.random()*W.length|0],b=probe('d_'+n);if(b.da)spiele(b.da,v,t+.05,q);else dorfAb=t+3}
+setInterval(()=>{try{umgebung()}catch(e){console.warn('Umgebung',e)}},1000);
 // Browser erlauben Ton erst nach einer Berührung oder Taste
-for(const n of['pointerup','keydown'])addEventListener(n,()=>{if(TON.m||TON.e)tonAn();musikAn()});
+for(const n of['pointerup','keydown'])addEventListener(n,()=>{if(TON.m||TON.e||TON.u)tonAn();if($('intro').hidden)vorladen();musikAn()});
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else{AC.resume().catch(()=>{});musikAn()}});
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.dataset.a&&b.id!=='end')effekt('klick')},true);
 const DS=[['auto','Automatisch'],['g','Goldene Stunde'],['m','Mondnacht']];
-const schalter=()=>`<div class="ton"><div class="dsw" role="group" aria-label="Design"><div>${DS.map(d=>`<button data-ds="${d[0]}" style="--b:url(b/klein-${d[0]}.webp)" aria-pressed="${DESIGN===d[0]}">${d[1]}</button>`).join('')}</div><span class="n">Automatisch: tagsüber golden, von 19 bis 7 Uhr Mondnacht.</span></div>${[['m','Musik'],['e','Geräusche'],['bw','Bewegte Landschaft']].map(a=>`<button role="switch" data-ton="${a[0]}" aria-checked="${TON[a[0]]}"><span>${a[1]}</span><i></i></button>`).join('')}<label for="laut"><span>Lautstärke</span><output id="lO">${R(TON.v*100)} %</output></label><input type="range" id="laut" min="0" max="100" step="5" value="${R(TON.v*100)}"></div>`;
+const schalter=()=>`<div class="ton"><div class="dsw" role="group" aria-label="Design"><div>${DS.map(d=>`<button data-ds="${d[0]}" style="--b:url(b/klein-${d[0]}.webp)" aria-pressed="${DESIGN===d[0]}">${d[1]}</button>`).join('')}</div><span class="n">Automatisch: tagsüber golden, von 19 bis 7 Uhr Mondnacht.</span></div>${[['m','Musik'],['e','Geräusche'],['u','Natur und Dorfleben'],['bw','Bewegte Landschaft']].map(a=>`<button role="switch" data-ton="${a[0]}" aria-checked="${TON[a[0]]}"><span>${a[1]}</span><i></i></button>`).join('')}<label for="laut"><span>Lautstärke</span><output id="lO">${R(TON.v*100)} %</output></label><input type="range" id="laut" min="0" max="100" step="5" value="${R(TON.v*100)}"></div>`;
 $('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-ds]');if(!b)return;DESIGN=b.dataset.ds;try{localStorage.setItem(KEY+'-design',DESIGN)}catch(e){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));effekt('klick');karte()});
 $('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-ton]');if(!b)return;const k=b.dataset.ton;TON[k]=!TON[k];b.setAttribute('aria-checked',TON[k]);tonMerken();if(k==='bw')bewegung();else if(k==='m')TON.m?musikAn():musikAus();else effekt('muenze')});
 $('dlg').addEventListener('input',e=>{if(e.target.id!=='laut')return;TON.v=e.target.value/100;$('lO').textContent=e.target.value+' %';if(aus)aus.gain.setTargetAtTime(TON.v,AC.currentTime,.03);tonMerken()});
@@ -791,13 +829,14 @@ $('dlg').addEventListener('click',async e=>{const b=e.target.closest('[data-sp]'
  if(a==='code'){const c=await alsCode(G),f=$('spcode');if(!f)return;f.value=c;try{await navigator.clipboard.writeText(c);sag('Code kopiert.')}catch(e){f.focus();f.select();sag('Bitte den markierten Code von Hand kopieren.')}return}
  if(a==='ein'){let g=null;try{g=await ausCode($('spcode').value)}catch(e){}if(!$('spcode'))return;if(!g||!gueltig(sauber(g)))return sag('Das ist kein gültiger Code. Achte darauf, dass du ihn vollständig kopiert hast.',1);if(G&&G.phase!=='over'&&spFrage!=='ein'){spFrage='ein';b.textContent='Laufendes Spiel ersetzen?';return}spFrage='';spLaden(g)}});
 const hilfe=()=>dlg(`<h2>So geht es</h2><p><b>Korn:</b> Jeder Mensch braucht einen Sack im Jahr. Mit 120 bis 150 % Ration wächst dein Volk schneller.</p><p><b>Handel:</b> Nach Missernten ist Korn teuer, nach guten Jahren billig. Die Bauernregel unten in der Landschaft stimmt meistens, aber nicht immer.</p><p><b>Bauen:</b> Erst Land und Märkte, dann Mühlen. Schloss und Dom kosten Unterhalt, bringen aber die hohen Titel.</p><p><b>Handwerk:</b> Fünf Werkstätten machen dein Land stärker und sind für fast alle Titel nötig. Fang früh an, denn eine Werkstatt lernt nur eine Stufe im Jahr.</p><p><b>Wissen & Kultur:</b> Eine Schule bringt jedes Jahr Wissen, mit dem du Entdeckungen machst. Theater und Musik heben die Stimmung. Beides liegt unter „Volk“.</p><p><b>Diplomatie:</b> Mit Geschenken gewinnst du Freunde, mit Verträgen Vorteile und Ansehen. Ohne Ansehen wird niemand Kurfürst.</p><p><b>Heer:</b> Infanterie schlägt Reiter, Reiter schlagen Bogenschützen, Bogenschützen schlagen Infanterie. Ein Kundschafter zeigt dir die genaue Aufstellung des Gegners.</p><p><b>Stimmung:</b> Hohe Steuern und harte Urteile füllen die Kasse, bis das Volk geht oder aufbegehrt.</p><p><b>Herrscherhaus:</b> In „Raue Zeiten“ und „Eiserne Zeiten“ brauchst du Erben und ein Heer an der Grenze. Beides findest du unter „Macht“. Ein roter Punkt zeigt dir, wo etwas schiefläuft.</p>`,[['Verstanden',render]]);
-$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 30.12., Nr. 31</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],['Neues Spiel',start]]);
+$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 30.12., Nr. 32</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],['Neues Spiel',start]]);
 /* ---------- Intro ---------- */
 // Eigenes Titelstück in a-Moll, 4/4, 100 Schläge pro Minute: Trommeln, tiefe Streicher, Chorfläche. [MIDI-Ton, Schläge]
 const LIED=[[0,8],[57,3],[59,.5],[60,.5],[59,2],[52,2],[60,3],[62,.5],[64,.5],[62,2],[55,2],[65,2],[64,1],[60,1],[62,1.5],[60,.5],[59,2],[69,2],[67,1],[65,1],[64,1.5],[65,.5],[64,1],[59,1],[69,4],[69,5]];
 const AKK=[[33,45,52],[33,45,52],[33,57,64],[40,55,59],[36,55,64],[31,55,62],[29,57,60],[31,55,59],[29,57,65],[28,56,59],[33,57,64],[33,57,61]];
 let ton=null,uhr=[];
-function musik(){if(!TON.m)return;try{
+function musik(){if(!TON.m)return;const X=proben.get('titel');if(X&&X.da)try{const A=filmTon||new (window.AudioContext||window.webkitAudioContext)(),M=A.createGain(),o=A.createBufferSource();filmTon=null;M.gain.value=Math.min(1,TON.v*1.35);M.connect(A.destination);o.buffer=X.da;o.connect(M);o.start(A.currentTime+.08);ton={A,M};return}catch(e){}
+ try{
  const A=filmTon||new (window.AudioContext||window.webkitAudioContext)(),M=A.createGain(),K=A.createDynamicsCompressor();M.gain.value=.8*TON.v;M.connect(K);K.connect(A.destination);ton={A,M};filmTon=null;const t0=A.currentTime+.1,Q=.6,nb=A.createBuffer(1,A.sampleRate,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
  // Streicher: zwei leicht verstimmte Stimmen mit weichem Einsatz und Vibrato
  const streich=(m,t,d,v,cut,an=.09)=>{const b=A.createBiquadFilter(),g=A.createGain();b.type='lowpass';b.Q.value=.8;b.frequency.setValueAtTime(cut*.45,t);b.frequency.linearRampToValueAtTime(cut,t+Math.min(.5,d*.5));g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+an);g.gain.setValueAtTime(v,t+Math.max(an,d-.14));g.gain.linearRampToValueAtTime(.0001,t+d+.08);b.connect(g);g.connect(M);
@@ -836,7 +875,7 @@ let filmTon=null;
 function tonAuf(){if(TON.m&&!filmTon){filmTon=new (window.AudioContext||window.webkitAudioContext)();filmTon.resume&&filmTon.resume()}}
 // Erst alle Bilder laden (höchstens 12 Sekunden warten), dann Musik und Film gemeinsam starten
 async function filmStart(){const b=$('iplay'),nr=filmNr;b.disabled=true;b.textContent='Lädt …';try{tonAuf()}catch(e){}
- await Promise.race([Promise.all(FILM.map(f=>hol('film/'+f[0]).then(i=>{if(i&&nr===filmNr)filmB[f[0]]=i}))),new Promise(r=>setTimeout(r,12000))]);b.disabled=false;if(nr===filmNr&&!$('intro').hidden&&!$('intro').classList.contains('weg'))film()}
+ await Promise.race([Promise.all([TON.m?probe('titel',true):0].concat(FILM.map(f=>hol('film/'+f[0]).then(i=>{if(i&&nr===filmNr)filmB[f[0]]=i})))),new Promise(r=>setTimeout(r,12000))]);b.disabled=false;if(nr===filmNr&&!$('intro').hidden&&!$('intro').classList.contains('weg'))film()}
 function film(){
  $('iplay').hidden=true;try{musik()}catch(e){}const um=(t,f)=>uhr.push(setTimeout(f,t*1000));
  const sag=(t,d,x)=>{um(t,()=>{$('itext').textContent=x;$('itext').className='an'});um(t+d,()=>{$('itext').className=''})};
@@ -846,7 +885,7 @@ function film(){
  const W=[...$('iwapp').children];W.forEach((e,i)=>um(21.6+i*.6,()=>e.classList.add('an')));um(24.4,()=>W.forEach(e=>e.classList.remove('an')));
  um(24.6,ende)}
 function intro(sofort){
- uhr.forEach(clearTimeout);uhr=[];stille();musikAus();filmAn=0;filmB={};{const nr=++filmNr;$('ifilm').innerHTML='<canvas></canvas>';FILM.forEach(f=>hol('film/'+f[0]).then(i=>{if(i&&nr===filmNr)filmB[f[0]]=i}));requestAnimationFrame(()=>fahre(nr))}$('ifunke').innerHTML=Array.from({length:26},(_,i)=>`<ellipse rx="${(.12+h2(i,5)*.2).toFixed(2)}" ry="${(.12+h2(i,5)*.22).toFixed(2)}" fill="${i%3?'#ffb04a':'#ff7a3c'}" opacity="0"/>`).join('');{const L=G&&G.phase!=='over'&&G.players.length>1?G.players.map(p=>[p.arms,p.col]):setup.filter(x=>x.on).map((x,i)=>[x.arms,FARBE[i]]);$('iwapp').innerHTML=L.slice(0,4).map(a=>wappen(a[0],100,a[1])).join('')}
+ uhr.forEach(clearTimeout);uhr=[];stille();musikAus();filmAn=0;filmB={};if(TON.m)probe('titel',true);{const nr=++filmNr;$('ifilm').innerHTML='<canvas></canvas>';FILM.forEach(f=>hol('film/'+f[0]).then(i=>{if(i&&nr===filmNr)filmB[f[0]]=i}));requestAnimationFrame(()=>fahre(nr))}$('ifunke').innerHTML=Array.from({length:26},(_,i)=>`<ellipse rx="${(.12+h2(i,5)*.2).toFixed(2)}" ry="${(.12+h2(i,5)*.22).toFixed(2)}" fill="${i%3?'#ffb04a':'#ff7a3c'}" opacity="0"/>`).join('');{const L=G&&G.phase!=='over'&&G.players.length>1?G.players.map(p=>[p.arms,p.col]):setup.filter(x=>x.on).map((x,i)=>[x.arms,FARBE[i]]);$('iwapp').innerHTML=L.slice(0,4).map(a=>wappen(a[0],100,a[1])).join('')}
  $('intro').className='';$('intro').hidden=false;$('itext').className='';$('app').inert=$('veil').inert=true;
  $('iplay').hidden=false;$('iplay').textContent=TON.m?'Intro mit Musik starten':'Intro starten';$('iplay').disabled=false;$('iplay').onclick=filmStart;$('iskip').hidden=false;$('iskip').onclick=zu;$('iplay').focus();
  if(sofort)filmStart()}
