@@ -28,6 +28,16 @@ button.go{background:var(--red);color:#fff}button.go:hover{background:#b83120}
 .hw:has(.bp){grid-template-columns:76px minmax(0,1fr)!important}
 .bp{display:block;width:76px;height:76px;background:#1c140e 0 0/800% 100% no-repeat;border:3px solid #8d6a34;border-radius:4px;box-shadow:0 0 0 1px #20140a,inset 0 0 0 1px #20140a,0 3px 8px #000a;background-origin:border-box}
 .hw.da .bp{border-color:#e0b04c}
+#fest{position:fixed;inset:0;z-index:7;background:#05070c;color:#fff;text-align:center;overflow:hidden;opacity:0;transition:opacity .6s}#fest.an{opacity:1}#fest[hidden]{display:none}
+#fest.kurz{background:#05070cee}#fcv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ftext{position:absolute;left:0;right:0;bottom:max(74px,10vh);margin:0;padding:0 20px;font:700 clamp(20px,3.4vw,34px)/1.3 Cardo,"Palatino Linotype",serif;text-shadow:0 2px 10px #000,0 0 30px #000;opacity:0;transform:translateY(8px);transition:opacity .8s,transform .8s}#ftext.an{opacity:1;transform:none}#ftext b{display:block;font-size:1.65em;line-height:1.1;color:#ffdf93}
+#fskip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:3;min-height:46px}
+#fmitte{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:0 20px 8vh;pointer-events:none}#fmitte:empty{display:none}#fmitte .wa,#fmitte>svg{width:clamp(130px,34vmin,230px)!important;height:auto;animation:wappauf 1s cubic-bezier(.2,1.5,.4,1) both;filter:drop-shadow(0 10px 24px #000c)}#fmitte p{margin:0;font-size:20px;animation:textauf .7s .55s both}#fmitte h2{margin:0;font-size:clamp(38px,8vw,72px);line-height:1;color:#ffdf93;text-shadow:0 2px 14px #000;animation:textauf .7s .75s both}
+@keyframes wappauf{from{opacity:0;transform:scale(2.2)}}@keyframes textauf{from{opacity:0;transform:translateY(16px)}}
+#fchr{position:absolute;inset:0;overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 16px 96px;display:grid;align-content:safe center;justify-items:center}#fchr[hidden]{display:none}#fchr>div{width:min(620px,100%);background:#0a0d14d9;border:1px solid #b5893f;box-shadow:0 0 0 3px #0a0d14,0 0 0 4px #7a5a2a,0 20px 60px #000a;padding:22px clamp(14px,4vw,30px);display:grid;gap:18px;animation:textauf 1s both}
+#fchr h2{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.1;color:#ffdf93}#fchr h3{margin:0 0 8px;font-size:20px;color:#ffdf93}#fchr p{margin:0}#fchr .zahl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#fchr .zahl b{display:block;font-size:clamp(20px,5.4vw,30px);font-variant-numeric:tabular-nums}#fchr .zahl span{font-size:15px;opacity:.82}
+#fchr .ahn{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#fchr .ahn>div{width:104px;font-size:15px;line-height:1.25}#fchr .ahn .bp{margin:0 auto 6px}#fchr .ahn small{display:block;opacity:.8;font-size:14px}#fchr path.kurve{stroke-dasharray:1;stroke-dashoffset:1;animation:kurve 3s .8s ease-out forwards}@keyframes kurve{to{stroke-dashoffset:0}}
+html.starr #fest *{animation-duration:.01s!important;animation-delay:0s!important}
 </style></head><body>
 <style>
 #app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 400px;grid-template-areas:"hud panel" "map panel"}
@@ -99,6 +109,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--red);margin:0}
 #intro.ende #ititel{opacity:1}#intro.ende #ititel svg{transform:none}
 #ibtn{position:absolute;left:0;right:0;bottom:22px;display:flex;gap:10px;justify-content:center;padding:0 16px}#ibtn button{color:var(--ink)}#ibtn button.go{color:#fff}
 </style>
+<div id="fest" hidden role="dialog" aria-modal="true" aria-label="Festszene"><canvas id="fcv" aria-hidden="true"></canvas><div id="fmitte"></div><p id="ftext" aria-live="polite"></p><div id="fchr" hidden></div><button id="fskip">Überspringen</button></div>
 <div id="intro" hidden role="dialog" aria-label="Intro"><div id="ifilm" aria-hidden="true"></div><svg id="ifunke" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="iwapp" aria-hidden="true"></div><i class="balken o"></i><i class="balken u"></i><p id="itext" aria-live="polite"></p>
 <div id="ititel"><svg id="ikrone" viewBox="0 0 360 394" aria-hidden="true"><use href="#logo" width="360" height="394"/></svg><h1>Krone und Korn</h1><p>Vom Gutshof zum Kaiserthron</p></div>
 <div id="ibtn"><button class="go" id="iplay">Intro mit Musik starten</button><button id="iskip">Überspringen</button></div></div>
@@ -440,7 +451,7 @@ function jahresende(G,p){
  if(amt(p,'schatz')&&!p.bot&&Math.random()<.05){const n=R(Math.max(0,p.gold)*.08);if(n>20){p.gold-=n;b.ev.push(`Dein Schatzmeister hat ${F(n)} Taler in die eigene Tasche gesteckt.`)}}
  if(tod){b.heir=p.age;const wer=`${voll(p)} ist mit ${p.age} Jahren ${TODE[tod[0]]} gestorben.`,neu=p.bot?{n:p.name,f:p.f,a:R(rnd(18,26)),z:wahl(ZK)}:folge(p)||(gesichert()?{n:wahl(KN[p.f?1:0]),f:p.f,a:R(rnd(18,26)),z:wahl(ZK),fern:1}:null);
   if(!neu){p.alive=false;b.out=wer+' Es gibt keinen Erben, dein Haus ist erloschen.'}
-  else{p.ahnen[p.name]=Math.max(p.ahnen[p.name]||0,p.nr||1);if(!p.bot){p.kinder=p.kinder.filter(c=>c.id!==neu.id);p.kinder.forEach(c=>c.rel='g')}p.name=neu.n;p.ge=neu.ge;p.f=neu.f;p.age=neu.a;p.zug=neu.z||wahl(ZK);p.nr=p.ahnen[p.name]=(p.ahnen[p.name]||0)+1;p.gatte='';p.erbe=0;
+  else{(p.linie=p.linie||[]).push({n:voll({...p,zu:''}),b:G.year,a:p.age,t:titel(p),f:!!p.f,ge:p.ge});p.ahnen[p.name]=Math.max(p.ahnen[p.name]||0,p.nr||1);if(!p.bot){p.kinder=p.kinder.filter(c=>c.id!==neu.id);p.kinder.forEach(c=>c.rel='g')}p.name=neu.n;p.ge=neu.ge;p.f=neu.f;p.age=neu.a;p.zug=neu.z||wahl(ZK);p.nr=p.ahnen[p.name]=(p.ahnen[p.name]||0)+1;p.gatte='';p.erbe=0;
    const n=R(Math.max(0,p.gold)*.15);p.gold-=n;p.mood-=p.age<16?14:10;b.ev.push(`${wer} ${neu.fern?'Aus einer Seitenlinie übernimmt ':''}${voll(p)}${neu.fern?'':' übernimmt den Titel'}, ${p.age} Jahre alt${p.age<16?'. Bis zum 16. Geburtstag regiert ein Vormund':` und ${ZUG[p.zug].n}`}. Die Erbfolge kostet ${F(n)} Taler.${p.bot||gesichert()||p.kinder.length?'':' Es gibt jetzt keinen weiteren Erben!'}`)}}
  else if(!p.bot&&p.age>17&&p.age<47&&p.kinder.length<4&&Math.random()<ST.kind*(p.kinder.length?1:2)*(p.gatte?1.8:.8)){const c=neuesKind(p);b.ev.push(`Dir ist ${c.f?'eine Tochter':'ein Sohn'} geboren: ${kName(p,c)}.`)}
  p.mood=clamp(p.mood,0,100);p.gold=R(p.gold);p.land=R(p.land);p.pop=R(p.pop);
@@ -687,7 +698,7 @@ const V={
 const freiAb=n=>[...TK.filter(k=>TR[k].r===n).map(k=>TR[k].n),...AK.filter(k=>AMT[k].r===n).map(k=>AMT[k].n),...(JUWEL.r===n?['Kronjuwelen']:[])];
 const lohnListe=n=>`<div class="lohn">${VOR_R[n]?`<div><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 3H20V20A4 4 0 0 1 16 24H6A4 4 0 0 0 10 20V7A3 3 0 0 0 4 7V9H10" fill="#f3dfb0" stroke="#7a5320" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.500 9H17.500M12.500 13H17.500" stroke="#7a5320" stroke-width="1.6"/><circle cx="19" cy="22" r="4.200" fill="#b8321c"/></svg><p><b>${VOR_R[n][0]}</b><span>${VOR_R[n][1]}. Gilt für immer.</span></p></div>`:''}${freiAb(n).length?`<div><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 13V9A6 6 0 0 1 19.500 7" fill="none" stroke="#c9ced6" stroke-width="2.6" stroke-linecap="round"/><rect x="5" y="13" width="18" height="12" rx="2.500" fill="#e0a93f" stroke="#7a5320" stroke-width="1.4"/><path d="M14 17v4" stroke="#5b3a10" stroke-width="2.6" stroke-linecap="round"/></svg><p><b>Neu für dich</b><span>${freiAb(n).join(', ')}</span></p></div>`:''}</div>`;
 // Die Feier beim Aufstieg. Das Geschenk muss gewählt werden, auch nach einem Neuladen
-function feier(){const p=P(),n=p.rank,g=p.gabe,wahlen=Object.keys(GABE);
+function feier(){const p=P(),n=p.rank,g=p.gabe,wahlen=Object.keys(GABE);if(p.report&&!p.report.fx&&p.alive){p.report.fx=1;save();return aufstieg(p,feier)}
  dlg(`<div class="feier">${wappen(p.arms,104,p.col)}<h2>Du bist jetzt ${titel(p)}!</h2></div>${n<7?lohnListe(n):'<p>Die Krone gehört dir.</p>'}${g?'<p><b>Das Land huldigt dir.</b> Wähle ein Geschenk:</p>':''}`,
   g?wahlen.map(k=>[`<b>+${F(GABE[k][1]*g)}</b><small>${GABE[k][0]}</small>`,()=>{huldige(p,k);effekt(k==='gold'?'muenze':k==='land'?'bau':'jahr');save();render()}]):[['Zum Jahresabschluss',()=>render()]]);
  if(g)$('dlg').querySelector('.row:last-child').classList.add('gaben')}
@@ -726,7 +737,7 @@ function panel(){const b=$('body'),y=b.scrollTop,z=G.tab==='ziel',n=G.schritt,g=
  $('tabs').innerHTML=PH.map((x,i)=>{const k=i+1,da=k===n;return`<button data-p="${k}" class="${k<n?'fertig':k>n?'offen':''}" ${da?'aria-current="step"':''} ${frei(k)?'':'aria-disabled="true"'}><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[x[0]]}</svg>${x[1]}</button>`}).join('');
  $('sub').hidden=z||g[2].length<2;$('sub').innerHTML=z?'':g[2].map(t=>`<button data-t="${t}" aria-pressed="${t===G.tab}">${TABS.find(x=>x[0]===t)[1]}</button>`).join('');punkte();b.innerHTML=V[G.tab](P());regler(b);b.scrollTop=lastTab===G.tab?y:0;lastTab=G.tab;
  $('zurueck').hidden=z||G.phase!=='plan'||n<2||n<G.hoch;
- $('end').textContent=z?'Zurück zum Jahr':G.phase==='report'?(P().alive?menschen().length>1?'Weiter zum nächsten Spieler':'Neues Jahr beginnen':'Abtreten'):n===4?'Jahr abschließen':PH[n]?'Weiter: '+PH[n][1]:'Weiter';chart()}
+ $('end').textContent=z?'Zurück zum Jahr':G.phase==='report'?(P().alive?menschen().length>1?'Weiter zum nächsten Spieler':(P().rank>6?'Weiter':'Neues Jahr beginnen'):'Abtreten'):n===4?'Jahr abschließen':PH[n]?'Weiter: '+PH[n][1]:'Weiter';chart()}
 let hinwU=0;function hinweis(t){const h=$('hinweis');h.textContent=t;h.hidden=false;clearTimeout(hinwU);hinwU=setTimeout(()=>h.hidden=true,2600)}
 function geh(n,tab){$('hinweis').hidden=true;G.schritt=n;G.hoch=Math.max(G.hoch,n);G.tab=tab||zuletzt[PH[n-1][0]]||PH[n-1][2][0];auf(true);save();hud();panel();$('body').scrollTop=0}
 // Einen Bereich öffnen, falls seine Phase gerade erreichbar ist
@@ -802,7 +813,7 @@ const TEIL={
  c:[[H_,[[74,1],[78,2]]],[F_,[[73,1],[69,2]]],[G_,[[71,1],[74,1],[79,1]]],[D_,[[78,3]]],[E_,[[79,1],[76,1],[71,1]]],[H_,[[74,2],[73,1]]],[G_,[[71,1],[74,1],[71,1]]],[A_,[[73,3]]]],
  z:[[D_,[]],[G_,[]],[E_,[]],[A_,[]],[D_,[]],[H_,[]],[G_,[]],[A_,[]]]};
 const STUECK=['z','a','b','c','b','z','c','a','b'].flatMap(k=>TEIL[k]);
-function musikEinfach(){if(spieler||!TON.m||!$('intro').hidden||document.hidden||!tonAn())return;
+function musikEinfach(){if(spieler||!TON.m||!ohneFilm()||document.hidden||!tonAn())return;
  const g=AC.createGain(),b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=2600;g.gain.setValueAtTime(.0001,AC.currentTime);g.gain.linearRampToValueAtTime(.55,AC.currentTime+3);g.connect(b);b.connect(aus);
  const S=spieler={g,i:0,t:AC.currentTime+.2},Q=.6;
  const plan=()=>{while(S.t<AC.currentTime+2.2){const[a,m]=STUECK[S.i%STUECK.length];klang(hz(a[0]),S.t,1.7,.2,'triangle',0,g);[1,2,3,2,3].forEach((k,n)=>klang(hz(a[k]),S.t+(n+1)*Q/2,.75,.075,'triangle',0,g));
@@ -824,7 +835,7 @@ function effekt(n,warte){if(!TON.e||!tonAn())return;try{const b=probe('e_'+n);if
 let vorgeladen=false;
 function vorladen(){if(vorgeladen)return;vorgeladen=true;if(TON.e)Object.keys(EFFEKT).forEach(n=>probe('e_'+n))}
 // Hintergrundmusik: tagsüber zwei Stücke, in der Mondnacht zwei andere, mit kurzer Pause dazwischen
-function musikAn(){if(spieler||!TON.m||!$('intro').hidden||document.hidden||!tonAn())return;
+function musikAn(){if(spieler||!TON.m||!ohneFilm()||document.hidden||!tonAn())return;
  const S=spieler={g:AC.createGain(),d:dA,i:Math.random()<.5?0:1,ab:0,warte:false};S.g.connect(aus);S.g.gain.value=.95;
  const weiter=async()=>{if(spieler!==S||AC.state!=='running')return;
   if(S.d!==dA){musikAus(1.2);setTimeout(musikAn,1600);return}
@@ -835,7 +846,7 @@ function musikAn(){if(spieler||!TON.m||!$('intro').hidden||document.hidden||!ton
 function musikAus(lang){const S=spieler;if(!S)return;spieler=null;clearInterval(S.uhr);const d=lang||.15;try{S.g.gain.cancelScheduledValues(AC.currentTime);S.g.gain.setTargetAtTime(0,AC.currentTime,d/2);setTimeout(()=>{try{S.o&&S.o.stop()}catch(e){}S.g.disconnect()},d*3000+500)}catch(e){}}
 // Umgebung: Vögel oder Grillen, Feuer und Markt als Teppich, dazu ab und zu ein Klang aus dem Dorf
 const teppich={};let dorfAb=0;
-function umgebung(){const an=TON.u&&AC&&AC.state==='running'&&!document.hidden&&$('intro').hidden&&G&&G.phase!=='over',N=dA==='m',p=G&&P(),Z={};
+function umgebung(){const an=TON.u&&AC&&AC.state==='running'&&!document.hidden&&ohneFilm()&&G&&G.phase!=='over',N=dA==='m',p=G&&P(),Z={};
  if(an){Z[N?'u_nacht':'u_tag']=N?.42:.48;const z=zelte(p);if(z||N)Z.u_feuer=N?(z?.42:.17):.13;if(p.market)Z.u_markt=N?.07:.12+.024*p.market}
  for(const n of['u_tag','u_nacht','u_feuer','u_markt']){let T=teppich[n];const v=Z[n]||0;if(!T){if(!v)continue;T=teppich[n]={g:AC.createGain(),ab:0,v:0};T.g.gain.value=0;T.g.connect(aus)}
   if(AC&&T.v!==v){T.v=v;T.g.gain.setTargetAtTime(v,AC.currentTime,1.3)}
@@ -858,6 +869,109 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-ds]');if(!
 $('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-ton]');if(!b)return;const k=b.dataset.ton;TON[k]=!TON[k];b.setAttribute('aria-checked',TON[k]);tonMerken();if(k==='bw')bewegung();else if(k==='m')TON.m?musikAn():musikAus();else effekt('muenze')});
 $('dlg').addEventListener('input',e=>{if(e.target.id!=='laut')return;TON.v=e.target.value/100;$('lO').textContent=e.target.value+' %';if(aus)aus.gain.setTargetAtTime(TON.v,AC.currentTime,.03);tonMerken()});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='laut')effekt('muenze')});
+/* ---------- Krönung, Aufstieg und Niederlage ---------- */
+const ohneFilm=()=>$('intro').hidden&&$('fest').hidden,weichU=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+let buehne=null;
+const letzteKrone=()=>{try{const k=JSON.parse(localStorage.getItem(KEY+'-krone'));return k&&k.p?k:null}catch(e){return null}};
+// Alles, was der Krönungsfilm braucht, damit er sich später auch aus einem anderen Spiel heraus ansehen lässt
+function schnapp(p){PORTRAET(p,p);return{p:JSON.parse(JSON.stringify({...p,report:null,news:[],erntet:null,kinder:[]})),jahr:G.year,stufe:ST.n}}
+// Das eigene Land als ein Bild, oben mit zusätzlichem Himmel für die Raketen. d = Tag (g) oder Nacht (m)
+const HO=260,HG=1080+HO;
+async function reich(p,d){const L=ebenen(p),N=['himmel-'+d,'wolken-'+d,...L.map(n=>d+'/'+n)],I=await Promise.all(N.map(hol));
+ const c=document.createElement('canvas');c.width=1920;c.height=HG;const x=c.getContext('2d'),h=I[0],w=I[1];x.fillStyle=d==='m'?'#0b1220':'#b98a5e';x.fillRect(0,0,1920,HG);
+ if(h){const k=h.height/1080;x.drawImage(h,0,0,h.width,430*k,0,0,1920,430+HO);x.drawImage(h,0,430*k,h.width,h.height-430*k,0,430+HO,1920,650)}
+ if(d==='m'){x.fillStyle='#02050cb4';x.fillRect(0,0,1920,HG);x.fillStyle='#dfe8ff';for(let i=0;i<150;i++){x.globalAlpha=.2+h2(i,4)*.6;x.fillRect(h2(i,1)*1920,h2(i,2)*430,1+h2(i,3)*1.6,1+h2(i,3)*1.6)}}
+ if(w){x.globalAlpha=d==='m'?.4:.9;x.drawImage(w,-400,60,2720,460)}x.globalAlpha=1;
+ L.forEach((n,i)=>{const e=EB[d][n],b=I[i+2];if(b&&e)x.drawImage(b,e[0],e[1]+HO,e[2],e[3])});
+ if(d!==dA)N.forEach(n=>vorrat.delete(n));return c}
+// Kamera: [Mitte x, Mitte y, Vergrößerung]. Gibt die Umrechnung vom Land auf den Schirm zurück
+function kamera(x,W,H,c,k,a){const s=Math.max(W/1920,H/HG)*k[2],w=W/s,h=H/s,sx=clamp(k[0]-w/2,0,1920-w),sy=clamp(k[1]-h/2,0,HG-h);if(c&&a>0){x.globalAlpha=Math.min(1,a);x.drawImage(c,sx,sy,w,h,0,0,W,H);x.globalAlpha=1}return{s,sx,sy}}
+const zwisch=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
+function heller(c,m){const n=parseInt((c||'#d9a441').slice(1),16);return'rgb('+[n>>16,n>>8&255,n&255].map(v=>R(v+(255-v)*m)).join()+')'}
+function strahlen(x,cx,cy,r,t,a,farbe){const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(${farbe},${a})`);g.addColorStop(1,`rgba(${farbe},0)`);x.save();x.globalCompositeOperation='lighter';x.fillStyle=g;x.beginPath();
+ for(let i=0;i<16;i++){const w=i*Math.PI/8+t*.06+Math.sin(t*.3+i*2)*.05,b=.07+h2(i,7)*.09;x.moveTo(cx,cy);x.arc(cx,cy,r,w-b,w+b);x.closePath()}x.fill();x.fillRect(cx-r,cy-r,2*r,2*r);x.restore()}
+// Goldene Funken, die von einem Punkt auseinanderfliegen
+function funkenflug(x,cx,cy,r,u,n){if(u<0||u>1)return;x.save();x.globalCompositeOperation='lighter';for(let i=0;i<n;i++){const w=h2(i,31)*6.283,v=.25+h2(i,32)*.75,k=1-Math.exp(-3*u),px=cx+Math.cos(w)*r*v*k,py=cy+Math.sin(w)*r*v*k*.8+r*.55*u*u;x.globalAlpha=(1-u)*(.5+.5*Math.sin(u*40+i*3));x.fillStyle=i%3?'#ffcf5e':'#fff3c8';const z=r*(.004+h2(i,33)*.007);x.beginPath();x.arc(px,py,z,0,6.3);x.fill()}x.restore()}
+// Feuerwerk: t = Zeitpunkt der Explosion, Lage in Landkoordinaten
+function rakete(t,breit,farbe){const a=Math.random(),art=a<.24?'weide':a<.42?'ring':'kugel',n=art==='ring'?48:art==='weide'?64:96,D=[];
+ for(let i=0;i<n;i++){const w=i/n*6.283+Math.random()*.1,v=art==='ring'?1:Math.sqrt(1-(1-Math.random()*.98)**2)*.55+.45*Math.random()**.5;D.push([Math.cos(w)*v,Math.sin(w)*v*(art==='ring'?.55:1)])}
+ return{t,x:470+rnd(-250,breit?900:260),y:rnd(185,430),r:rnd(105,185)*(art==='weide'?1.1:1),d:art==='weide'?3:2,art,c:art==='weide'?'#ffcf6b':[heller(farbe,.22),'#ffb938',heller(farbe,.22),'#ff7a3c'][Math.floor(Math.random()*4)],c2:Math.random()<.4?'#fff4d8':'#ffc95a',D}}
+function feuerwerk(x,L,t,k,H){const X=v=>(v-k.sx)*k.s,Y=v=>(v-k.sy)*k.s;x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
+ for(const f of L){const d=t-f.t;if(d<-1||d>f.d)continue;
+  if(d<0){const u=1+d,y=f.y+(620-f.y)*(1-u)**2,y1=f.y+(620-f.y)*(1-Math.max(0,u-.09))**2,z=Math.sin(u*20)*3;x.strokeStyle='#ffc977';x.globalAlpha=.75*Math.min(1,u*5);x.lineWidth=2.2*k.s;x.beginPath();x.moveTo(X(f.x+z),Y(y));x.lineTo(X(f.x),Y(y1));x.stroke();continue}
+  const u=d/f.d,cx=X(f.x),cy=Y(f.y),r=f.r*k.s,fall=(f.art==='weide'?.95:.42)*r,weg=v=>1-Math.exp(-3.6*v);
+  const l=(1-u)**5*.55;if(l>.01){const q=r*3.6,g=x.createRadialGradient(cx,cy,0,cx,cy,q);g.addColorStop(0,f.c);g.addColorStop(1,'#0000');x.globalAlpha=l;x.fillStyle=g;x.fillRect(cx-q,cy-q,2*q,2*q)}
+  const v=Math.max(0,u-(f.art==='weide'?.16:.07)),a=weg(u),b=weg(v);
+  for(let h=0;h<2;h++){x.globalAlpha=Math.min(1,(1-u)**1.1*1.5);x.strokeStyle=h?f.c2:f.c;x.lineWidth=(h?1.7:3.1)*k.s*(1-u*.5);x.beginPath();f.D.forEach((e,i)=>{if((i%3===0)!==!!h||(u>.6&&Math.random()<.45))return;x.moveTo(cx+e[0]*r*b,cy+e[1]*r*b+fall*v*v);x.lineTo(cx+e[0]*r*a,cy+e[1]*r*a+fall*u*u)});x.stroke()}}
+ x.restore()}
+function boeller(v){if(!TON.e||!tonAn())return;try{const t=AC.currentTime+.02;klang(rnd(70,95),t,.9,.5*v,'sine',32);zisch(t,1.1,.5*v,rnd(180,300),.5,'lowpass');if(Math.random()<.5)for(let i=0;i<9;i++)zisch(t+.35+Math.random()*.9,.04,.07*v,rnd(2500,5500),1.4)}catch(e){}}
+function stueck(n,v,ab,ein,lang){if(!tonAn())return;const B=buehne;probe(n,true).then(x=>{if(!x||buehne!==B||!B)return;const o=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime+.03;o.buffer=x;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+(ein||.05));o.connect(g);g.connect(aus);o.start(t,ab||0);if(lang)o.stop(t+lang);B.toene.push({o,g})}).catch(()=>{})}
+function leise(B,s){B.toene.splice(0).forEach(({o,g})=>{try{g.gain.cancelScheduledValues(AC.currentTime);g.gain.setTargetAtTime(0,AC.currentTime,s/3);o.stop(AC.currentTime+s*2)}catch(e){}})}
+const festText=h=>{const T=$('ftext');if(h)T.innerHTML=h;T.className=h?'an':''};
+// Bühne öffnen. B.ab = [Zeitpunkt, Aktion], B.zeichne malt jedes Bild
+function festAuf(klasse,B){if(buehne)leise(buehne,.2);buehne=B;Object.assign(B,{t:0,toene:[],laeuft:false,...B});const E=$('fest');clearTimeout(E.uhr);E.className=klasse;E.hidden=false;$('fmitte').innerHTML='';$('fchr').innerHTML='';$('fchr').hidden=true;festText('');$('fskip').textContent=B.knopf||'Überspringen';
+ const c=$('fcv');c.getContext('2d').clearRect(0,0,c.width,c.height);E.getBoundingClientRect();E.classList.add('an');$('app').inert=$('veil').inert=true;$('fskip').onclick=()=>B.weiter?B.weiter():festZu(B);$('fskip').focus({preventScroll:true});let vor=performance.now();
+ const bild=()=>{if(buehne!==B)return;const j=performance.now();if(B.laeuft)B.t+=Math.min(.12,(j-vor)/1000);vor=j;
+  try{while(B.laeuft&&B.ab.length&&B.t>=B.ab[0][0])B.ab.shift()[1]();if(buehne!==B)return;const q=Math.min(devicePixelRatio||1,1500/Math.max(innerWidth,innerHeight)),W=Math.max(2,R(innerWidth*q)),H=Math.max(2,R(innerHeight*q));if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+   const x=c.getContext('2d');x.globalAlpha=1;x.globalCompositeOperation='source-over';if(B.laeuft)B.zeichne(x,W,H,B.t)}catch(e){console.error(e);return festZu(B)}
+  requestAnimationFrame(bild)};requestAnimationFrame(bild)}
+function festZu(B){if(buehne!==B)return;leise(B,1);buehne=null;const E=$('fest');E.classList.remove('an');$('app').inert=$('veil').inert=false;E.uhr=setTimeout(()=>{E.hidden=true;$('fchr').innerHTML=$('fmitte').innerHTML='';$('fcv').width=$('fcv').height=2;setTimeout(musikAn,600)},600);if(B.fertig)B.fertig();const b=$('dlg').querySelector('button');if(!$('veil').hidden&&b)b.focus()}
+const warte=(p,s)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),s*1000))]);
+/* Aufstieg in einen neuen Titel: Wappen, Strahlen und Goldregen */
+function aufstieg(p,fertig){effekt('titel');if(!TON.bw)return fertig();const B={laeuft:true,knopf:'Weiter',fertig,ab:[[4.2,()=>festZu(B)]],zeichne(x,W,H,t){x.clearRect(0,0,W,H);const m=Math.min(W,H),cx=W/2,cy=H*.4;strahlen(x,cx,cy,Math.max(W,H)*.75,t*3,.34*weichU(t/.8)*(1-weichU((t-3.4)/.8)),'255,190,90');funkenflug(x,cx,cy,m*.75,(t-.45)/2.4,120);
+  x.save();x.globalCompositeOperation='lighter';for(let i=0;i<70;i++){const v=.13+h2(i,2)*.2,y=(h2(i,1)+t*v)%1.1-.05,b=Math.sin(t*(3+h2(i,4)*5)+i);x.globalAlpha=(.35+.45*b*b)*weichU(t/.7);x.fillStyle=i%4?'#ffc650':'#fff0c0';x.fillRect((h2(i,3)+Math.sin(t+i)*.012)*W,y*H,m*.004*(1+Math.abs(b)),m*.007)}x.restore()}};
+ festAuf('kurz',B);$('fmitte').innerHTML=`${wappen(p.arms,200,p.col)}<p>Dein Haus steigt auf</p><h2>${titel(p)}</h2>`}
+/* Krönung zum Kaiser. S kommt aus schnapp() */
+const KOPF_Y=[.2,.2,.2,.19,.18,.18,.18,.18],CH=27,TITEL_AB=14.1,KRONE_B=[.66,.66,.65,.63,.61,.61,.61,.61],kopfMitte=()=>0;
+async function kroenung(S,fertig){try{localStorage.setItem(KEY+'-krone',JSON.stringify(S))}catch(e){}
+ const p=S.p,B={ab:[],fertig,weiter(){if(!B.laeuft)return festZu(B);if(B.t<CH&&!B.chronik){B.ab=[];leise(B,.8);festText('');B.t=CH;B.raketen=[];B.naechste=CH+.8;chronik(S,B);if(TON.bw)stueck('tag2',.75,0,2)}else festZu(B)},raketen:[],naechste:19.4};
+ musikAus(.8);festAuf('gross',B);festText('Das Volk strömt zusammen …');effekt('jahr');
+ const st=ALTER.filter(q=>p.age>=q).length,[tag,nacht,kopf,krone]=await warte(Promise.all([reich(p,'g'),reich(p,'m'),hol(`kopf${p.f?1:0}${p.ge}`),hol('krone'),TON.m?probe('titel',true):0]),25)||[];if(buehne!==B)return;
+ // Gemälde samt Rahmen einmal vorbereiten
+ const Q=document.createElement('canvas');Q.width=Q.height=760;{const x=Q.getContext('2d'),g=x.createLinearGradient(60,60,700,700);[[0,'#fbe6a4'],[.25,'#b27a26'],[.5,'#f3d07a'],[.75,'#8f5c18'],[1,'#e9bf62']].forEach(a=>g.addColorStop(a[0],a[1]));x.shadowColor='#000';x.shadowBlur=46;x.shadowOffsetY=14;x.fillStyle=g;x.fillRect(60,60,640,640);x.shadowColor='#0000';x.strokeStyle='#4a2c0c';x.lineWidth=3;[[62,636],[84,592],[107,546]].forEach(a=>x.strokeRect(a[0],a[0],a[1],a[1]));x.strokeStyle='#fff0bb';x.lineWidth=2;[[66,628],[88,584]].forEach(a=>x.strokeRect(a[0],a[0],a[1],a[1]));
+  x.fillStyle='#6b4212';for(let i=0;i<27;i++)[[73,73+i*23],[687,73+i*23],[73+i*23,73],[73+i*23,687]].forEach(a=>{x.beginPath();x.arc(a[0],a[1],4,0,6.3);x.fill()});
+  x.fillStyle='#1c140e';x.fillRect(110,110,540,540);if(kopf){const z=kopf.height;x.drawImage(kopf,st*z,0,z,z,110,110,540,540)}}
+ const wer=`${titel(p)} ${esc(voll(p))}`,neuAn=()=>{festText('')};
+ B.ab=[[.4,()=>festText(`Anno ${S.jahr}. Aus einem kleinen Gut ist ein Reich geworden.`)],[.5,()=>TON.e&&stueck('d_dom',.8)],[1.1,()=>TON.m&&stueck('titel',1.1,TITEL_AB,1.2)],[5.6,neuAn],[8.2,()=>festText('Nur ein Haus trägt die Krone.')],[11.8,neuAn],[13.4,()=>{TON.e&&stueck('d_dom',.7)}],[14,()=>festText(`<b>${wer}</b>Lang lebe ${p.f?'die Kaiserin':'der Kaiser'}!`)],[17.9,neuAn],[18.4,()=>TON.u&&stueck('u_markt',.5,0,2)],[20.4,()=>festText('Das ganze Reich feiert.')],[20.8,()=>TON.m&&stueck('tag2',.8,0,3)],[24.8,neuAn],[CH,()=>chronik(S,B)]];
+ const C=[[1330,960,1.55],[560,640,1.4]],N=[[470,560,1.55],[620,560,1.04]];
+ B.zeichne=(x,W,H,t)=>{const m=Math.min(W,H),hoch=H>W;x.fillStyle='#05070c';x.fillRect(0,0,W,H);
+  if(t<17.6){kamera(x,W,H,tag,zwisch(C[0],C[1],weichU(t/8.5)),weichU(t/1.4));if(t<9)strahlen(x,W*.86,-H*.08,Math.max(W,H)*1.1,t,.2*(1-weichU((t-6.8)/2)),'255,205,130')}
+  if(t>6.8&&t<17.6){const a=weichU((t-6.8)/1.6);x.globalAlpha=a*.84;x.fillStyle='#070509';x.fillRect(0,0,W,H);x.globalAlpha=1;
+   const cx=W/2,cy=H*(hoch?.43:.455),q=Math.min(W*.80,H*(hoch?.6:.52))*(.93+.07*weichU((t-7)/9)),ruhm=weichU((t-12.6)/1.2);strahlen(x,cx,cy,Math.max(W,H)*.8,t*1.6,a*(.10+.20*ruhm),'255,190,95');
+   const e=weichU((t-7.4)/1.4);x.globalAlpha=e;x.drawImage(Q,cx-q/2,cy-q/2,q,q);x.globalAlpha=1;
+   if(krone&&t>9){const b=q*.71*KRONE_B[st],h=b*krone.height/krone.width,u=weichU((t-9)/4.4),yz=cy-q/2+q*(110+540*KOPF_Y[st])/760-h+b*.04,ya=-h*1.1,y=ya+(yz-ya)*u+(t>13.4?Math.sin(Math.min(1,(t-13.4)/.35)*3.14)*q*.008:0),kx=cx+q*.71*kopfMitte(p,st);
+    {const g=x.createRadialGradient(kx,y+h*.6,0,kx,y+h*.6,b*1.1);g.addColorStop(0,`rgba(255,205,110,${.34*(1-.4*ruhm)})`);g.addColorStop(1,'rgba(255,205,110,0)');x.save();x.globalCompositeOperation='lighter';x.fillStyle=g;x.fillRect(kx-b*1.1,y-b*.6,b*2.2,b*2.2);x.restore()}
+    x.drawImage(krone,kx-b/2,y,b,h);
+    // Lichtblitz am Kreuz
+    const f=(t-13.4)/1.5;if(f>0&&f<1){const z=b*.55*Math.sin(f*3.14),fy=y+h*.09;x.save();x.globalCompositeOperation='lighter';x.fillStyle='#fff6d8';x.globalAlpha=Math.sin(f*3.14);[[z,z*.035],[z*.035,z]].forEach(a=>{x.beginPath();x.ellipse(kx,fy,a[0],a[1],0,0,6.3);x.fill()});x.restore()}
+    funkenflug(x,kx,y+h*.7,m*.8,(t-13.4)/3,150)}
+   const bl=1-(t-13.4)/.7;if(t>13.4&&bl>0){x.globalAlpha=bl*.75;x.fillStyle='#fff3d2';x.fillRect(0,0,W,H);x.globalAlpha=1}}
+  if(t>16.4){const u=weichU((t-16.4)/9),k=zwisch(N[0],N[1],u);kamera(x,W,H,tag,k,weichU((t-16.4)/1.2));const K=kamera(x,W,H,nacht,k,weichU((t-17.6)/2.6));
+   if(TON.bw){while(B.naechste<t+1.2){B.raketen.push(rakete(B.naechste+1,W>H,p.col));B.naechste+=t<CH?rnd(.07,.25):rnd(1.1,2.6)}B.raketen=B.raketen.filter(f=>t<f.t+f.d);B.raketen.forEach(f=>{if(!f.laut&&t>=f.t){f.laut=1;boeller(t<CH?rnd(.45,.8):.28)}});feuerwerk(x,B.raketen,t,K,H)}}
+  if(t>CH){x.globalAlpha=.42*weichU((t-CH)/1.2);x.fillStyle='#05070c';x.fillRect(0,0,W,H);x.globalAlpha=1}
+  const r=Math.min(H*.075,60*W/innerWidth)*(1-weichU((t-CH+.6)/.8));if(r>1){x.fillStyle='#030407';x.fillRect(0,0,W,r);x.fillRect(0,H-r,W,r)}};
+ festText('');if(!TON.bw){B.ab=[];B.t=CH;chronik(S,B)}B.laeuft=true}
+/* Chronik des Hauses am Ende der Krönung */
+function chronik(S,B){if(B.chronik)return;B.chronik=true;festText('');$('fskip').textContent='Weiter';const p=S.p,jetzt=voll({...p,zu:''}),L=[...(p.linie||[]),{n:jetzt,t:titel(p),f:p.f,ge:p.ge,a:p.age,b:0}],da=L.map(x=>x.n),alt=Object.entries(p.ahnen||{}).flatMap(([n,k])=>Array.from({length:k},(_,i)=>voll({name:n,nr:i+1}))).filter(n=>!da.includes(n));
+ const h=[[1700,1000],...(p.hist||[]).map(x=>[x[0]+1,x[1]])],mx=Math.max(...h.map(x=>x[1])),e=h[h.length-1][0]-1700||1,pts=h.map(x=>`${(4+(x[0]-1700)/e*392).toFixed(1)} ${(92-x[1]/mx*82).toFixed(1)}`).join('L'),z=(a,b)=>`<div><b>${a}</b><span>${b}</span></div>`,J=S.jahr-1699;
+ $('fchr').innerHTML=`<div><div><h2>${titel(p)} ${esc(voll(p))}</h2><p>Gekrönt Anno ${S.jahr}, nach ${J} ${J===1?'Jahr':'Jahren'} auf der Stufe „${esc(S.stufe)}“</p></div>
+ <div class="zahl">${z(F(p.pop),'Einwohner, am Anfang 1.000')}${z(F(p.land),'Hektar, am Anfang 1.300')}${z(F(p.gold),'Taler in der Kasse')}${z(p.market+p.mill,'Märkte und Mühlen')}${z(p.palace+p.dome,'Bauabschnitte an Schloss und Dom')}${z(wert(p,'wissen'),'Entdeckungen')}</div>
+ <div><h3>So wuchs dein Volk</h3><svg viewBox="0 0 400 112" width="100%" role="img" aria-label="Einwohner von 1.000 auf ${F(p.pop)}"><path d="M4 92H396" stroke="#8d6a34"/><path d="M${pts}L396 92L4 92Z" fill="#e0a03a" opacity=".16"/><path class="kurve" pathLength="1" d="M${pts}" fill="none" stroke="#ffcf6b" stroke-width="3" stroke-linejoin="round"/><g fill="#e9dcc2" font-size="13"><text x="4" y="108">1700</text><text x="396" y="108" text-anchor="end">${S.jahr}</text></g></svg></div>
+ <div><h3>${L.length+alt.length>1?'Die Herrscher deines Hauses':'Der erste und einzige Herrscher'}</h3><div class="ahn">${L.map(x=>{const y={...x,name:x.n,age:x.a};return`<div>${PORTRAET(y,y)}<b>${esc(x.n)}</b><small>${x.b?`${x.t}<br>† ${x.b}, ${x.a} Jahre`:`${x.t}<br>${x.a} Jahre`}</small></div>`}).join('')}</div>${alt.length?`<p class="n">Außerdem regierten: ${alt.map(esc).join(', ')}.</p>`:''}</div></div>`;$('fchr').hidden=false;$('fchr').scrollTop=0}
+/* Niederlage: Im eigenen Land geht ein Licht nach dem anderen aus, dann zieht Nebel auf */
+async function untergang(p,k,fertig){if(!TON.bw){effekt('verloren');return fertig()}
+ const B={ab:[],fertig,knopf:'Weiter'};musikAus(.8);festAuf('gross',B);effekt('tod');const an=await warte(reich(p,'m'),15);if(buehne!==B)return;if(!an)return festZu(B);
+ const tot=document.createElement('canvas');tot.width=1920;tot.height=HG;const y=tot.getContext('2d',{willReadFrequently:true});y.drawImage(an,0,0);
+ try{const D=y.getImageData(0,HO,1920,1080),d=D.data;for(let i=0;i<d.length;i+=4){const w=Math.min(1,Math.max(0,(d[i]-d[i+2]-8)/50,(Math.max(d[i],d[i+1])-100)/50));if(w>0){const n=Math.min(Math.min(d[i],d[i+1],d[i+2])+4,33+.2*d[i+1]);d[i]+=(n*.85-d[i])*w;d[i+1]+=(n*.95-d[i+1])*w;d[i+2]+=(n*1.25-d[i+2])*w}}y.putImageData(D,0,HO)}catch(e){y.fillStyle='#02050cb0';y.fillRect(0,0,1920,HG)}
+ // Kacheln löschen in zufälliger Folge, das Schloss zuletzt
+ const T=[];for(let i=0;i<24;i++)for(let j=0;j<14;j++){const X=i*80,Y=HO+j*78,burg=X>160&&X<760&&Y<HO+480;T.push([X,Y,burg?5.1:.9+Math.random()*3.8])}
+ B.ab=[[4.9,()=>effekt('verloren')],[5.6,()=>festText(k?`<b>Die Krone ist vergeben</b>${esc(voll(k))} war schneller.`:'<b>Die Lichter sind erloschen</b>Dein Haus ist Geschichte.')],[10.6,()=>festZu(B)]];
+ B.zeichne=(x,W,H,t)=>{x.fillStyle='#05070c';x.fillRect(0,0,W,H);const K=kamera(x,W,H,an,zwisch([580,760,1.12],[480,600,1.5],weichU(t/10)),1);
+  for(const c of T){const a=clamp((t-c[2])/(c[2]===5.1?.9:.3),0,1);if(a<=0)continue;x.globalAlpha=a;x.drawImage(tot,c[0],c[1],80,78,(c[0]-K.sx)*K.s,(c[1]-K.sy)*K.s,80*K.s+.6,78*K.s+.6)}x.globalAlpha=1;
+  const n=weichU((t-3.5)/5);if(n>0)for(let i=0;i<9;i++){const r=(.35+h2(i,2)*.3)*Math.max(W,H),cx=((h2(i,1)+t*.018*(i%2?1:-1)+2)%1.4-.2)*W,cy=(.45+h2(i,3)*.6)*H,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(120,134,162,${.26*n})`);g.addColorStop(1,'rgba(120,134,162,0)');x.fillStyle=g;x.fillRect(cx-r,cy-r,2*r,2*r)}
+  x.globalAlpha=.35*n+weichU((t-9.6)/1)*.5;x.fillStyle='#03050a';x.fillRect(0,0,W,H);x.globalAlpha=1};
+ B.laeuft=true}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&buehne)$('fskip').click()});
 /* ---------- Ablauf ---------- */
 const menschen=()=>G.players.filter(p=>!p.bot&&p.alive);
 // Eine Phase weiter. Erst „Jahr abschließen“ würfelt die Ereignisse, danach ist das Jahr fest
@@ -867,22 +981,22 @@ $('end').onclick=()=>{const p=P(),n=G.schritt;if(G.tab==='ziel')return geh(n);if
   if(n===2&&r<.85)return dlg(`<h2>Es wird gehungert</h2><p>Mit dieser Verteilung bekommen deine Leute nur ${R(r*100)} % des Korns, das sie brauchen. Viele werden sterben.</p>`,[['Korn ändern',()=>geh(2,'korn')],['Trotzdem weiter',los]]);
   const f=felder(p)*SAAT,q=f?Math.min(saatKorn(p),Math.max(0,p.grain-w))/f:1;
   if(n===2&&q<.6)return dlg(`<h2>Kaum Saatgut</h2><p>Du bestellst deine Felder nur mit ${R(q*100)} % des nötigen Saatguts. Die nächste Ernte wird sehr klein, dann droht im kommenden Jahr Hunger.</p>`,[['Saatgut ändern',()=>geh(2,'korn')],['Trotzdem weiter',los]]);return los()}
- const b=jahresende(G,p);effekt(b.out?'verloren':b.up?'titel':b.heir?'tod':b.ev.length?'warnung':'jahr');G.phase='report';G.schritt=G.hoch=5;G.tab='abschluss';auf(true);save();render();
- if(b.up&&!p.gabe)feier()};
+ const b=jahresende(G,p);if(b.out||!b.up)effekt(b.out?'verloren':b.heir?'tod':b.ev.length?'warnung':'jahr');G.phase='report';G.schritt=G.hoch=5;G.tab='abschluss';auf(true);save();render();
+ if(b.up&&p.rank===7)kroenung(schnapp(p),render);else if(b.up&&!p.gabe)feier()};
 // Ein neuer Zug beginnt immer mit der Ernte
 function zugBeginn(p){ernteJahr(G,p);G.schritt=G.hoch=1;G.tab='ernte'}
 function weiter(){
- const k=G.players.find(p=>p.rank===7);if(k||!menschen().length){G.phase='over';effekt(k&&!k.bot?'titel':'verloren');save();return render()}
+ const k=G.players.find(p=>p.rank===7);if(k||!menschen().length){G.phase='over';if(k&&!k.bot)effekt('titel');save();return render()}
  for(let s=0;s<20;s++){G.turn++;if(G.turn>=G.players.length){G.turn=0;G.lastW=G.weather;G.year++;neuesJahr(G)}
   const p=P();if(!p.alive)continue;beginnZug(G,p);zugBeginn(p);
-  if(p.bot){botZug(G,p);jahresende(G,p);if(p.rank===7){G.phase='over';effekt('verloren');save();return render()}continue}
+  if(p.bot){botZug(G,p);jahresende(G,p);if(p.rank===7){G.phase='over';save();return render()}continue}
   G.phase=menschen().length>1?'handover':'plan';break}
  auf(true);effekt('korn',.5);save();render()}
 function frage(n){const p=P(),f=FRAGEN[p.frage];if(!f)return;const w=a=>()=>{a[1](p);p.mood=clamp(p.mood,0,100);p.frage=null;effekt('klick');save();dlg(`<h2>${f[0]}</h2><p>${a[2]}</p>`,[['Weiter',()=>render()]])};if(n)return w(f[n])();dlg(`<h2>${f[0]}</h2><p>${f[1]}</p>`,[[f[2][0],w(f[2])],[f[3][0],w(f[3])]])}
 function render(){$('veil').hidden=true;hud();karte();panel();const p=P();
  if(G.phase==='report'&&p.gabe)feier();
  else if(G.phase==='handover')dlg(`${wappen(p.arms,110,p.col)}<h2>${esc(voll(p))} ist an der Reihe</h2><p>Anno ${G.year}. Gib das Gerät weiter.</p>`,[['Los',()=>{G.phase='plan';save();render()}]]);
- else if(G.phase==='over'){const k=G.players.find(q=>q.rank===7);dlg(k?`${wappen(k.arms,120,k.col)}<h2>${esc(voll(k))} ist ${titel(k)}!</h2><p>Nach ${G.year-1699} Jahren ist die Krone vergeben. ${k.bot?'Diesmal war ein Computergegner schneller.':`Aus einem kleinen Gut ist ein Kaiserreich geworden, geschafft auf der Stufe „${ST.n}“.`}</p>`:`<h2>Das Haus ist erloschen</h2><p>Im Jahr ${G.year} endet deine Herrschaft als ${titel(p)} auf der Stufe „${ST.n}“.</p>`,[['Neues Spiel',start]])}}
+ else if(G.phase==='over'){const k=G.players.find(q=>q.rank===7);if((!k||k.bot)&&!G.aus){G.aus=1;save();return untergang(p,k,render)}dlg(k?`${wappen(k.arms,120,k.col)}<h2>${esc(voll(k))} ist ${titel(k)}!</h2><p>Nach ${G.year-1699} Jahren ist die Krone vergeben. ${k.bot?'Diesmal war ein Computergegner schneller.':`Aus einem kleinen Gut ist ein Kaiserreich geworden, geschafft auf der Stufe „${ST.n}“.`}</p>`:`<h2>Das Haus ist erloschen</h2><p>Im Jahr ${G.year} endet deine Herrschaft als ${titel(p)} auf der Stufe „${ST.n}“.</p>`,[...(k&&!k.bot?[['Krönung noch einmal ansehen',()=>kroenung(schnapp(k),render)]]:[]),['Neues Spiel',start]])}}
 const ALTER=[2,5,9,13,19,37,57],PORTRAET=(p,x)=>{
  if(!(x.ge>=0)){const weg=[p,...(p.kinder||[])].filter(y=>y!==x&&!!y.f===!!x.f).map(y=>y.ge);let g=((x===p?0:x.id||0)*5+[...x.name||x.n].reduce((q,z)=>q+z.charCodeAt(0),0))%6;for(let i=0;i<6&&weg.includes(g);i++)g=(g+1)%6;x.ge=g}
  const a=x===p?p.age:x.a,k=ALTER.filter(q=>a>=q).length;
@@ -942,7 +1056,7 @@ $('dlg').addEventListener('click',async e=>{const b=e.target.closest('[data-sp]'
  if(a==='code'){const c=await alsCode(G),f=$('spcode');if(!f)return;f.value=c;try{await navigator.clipboard.writeText(c);sag('Code kopiert.')}catch(e){f.focus();f.select();sag('Bitte den markierten Code von Hand kopieren.')}return}
  if(a==='ein'){let g=null;try{g=await ausCode($('spcode').value)}catch(e){}if(!$('spcode'))return;if(!g||!gueltig(sauber(g)))return sag('Das ist kein gültiger Code. Achte darauf, dass du ihn vollständig kopiert hast.',1);if(G&&G.phase!=='over'&&spFrage!=='ein'){spFrage='ein';b.textContent='Laufendes Spiel ersetzen?';return}spFrage='';spLaden(g)}});
 const hilfe=()=>dlg(`<h2>So geht es</h2><p><b>Das Jahr:</b> Es läuft in fünf Phasen ab: Ernte, Volk, Land, Macht und Abschluss. Mit „Weiter“ geht es zur nächsten Phase, mit „Zurück“ höchstens eine Phase zurück. Gekauftes bleibt dabei gekauft. Nach „Jahr abschließen“ ist das Jahr fest.</p><p><b>Korn:</b> Jeder Mensch braucht einen Sack im Jahr. Mit 120 bis 150 % Ration wächst dein Volk schneller.</p><p><b>Saatgut:</b> Es bestimmt die nächste Ernte. 100 % bestellen alle Felder. Mehr lohnt sich nur, wenn die Bauernregel ein gutes Jahr verspricht, sonst ist das Korn verloren.</p><p><b>Handel:</b> Nach Missernten ist Korn teuer, nach guten Jahren billig. Die Bauernregel unten in der Landschaft stimmt meistens, aber nicht immer.</p><p><b>Bauen:</b> Erst Land und Märkte, dann Mühlen. Schloss und Dom kosten Unterhalt, bringen aber die hohen Titel.</p><p><b>Handwerk:</b> Fünf Werkstätten machen dein Land stärker und sind für fast alle Titel nötig. Fang früh an, denn eine Werkstatt lernt nur eine Stufe im Jahr.</p><p><b>Wissen & Kultur:</b> Eine Schule bringt jedes Jahr Wissen, mit dem du Entdeckungen machst. Ist alles entdeckt, gibst du damit jedes Jahr einen Forschungsauftrag. Theater und Musik heben die Stimmung. Beides liegt in der Phase „Land“.</p><p><b>Diplomatie:</b> Mit Geschenken gewinnst du Freunde, mit Verträgen Vorteile und Ansehen. Ab 20, 40, 60 und 80 bringt Ansehen dauerhafte Vorteile, und ohne Ansehen wird niemand Kurfürst.</p><p><b>Heer:</b> Infanterie schlägt Reiter, Reiter schlagen Bogenschützen, Bogenschützen schlagen Infanterie. Ein Kundschafter zeigt dir die genaue Aufstellung des Gegners.</p><p><b>Titel:</b> Jeder Aufstieg bringt ein Vorrecht, das für immer gilt, und ein Geschenk nach Wahl. Unter „Nächster Titel“ siehst du, was dich erwartet.</p><p><b>Stimmung:</b> Hohe Steuern und harte Urteile füllen die Kasse, bis das Volk geht oder aufbegehrt.</p><p><b>Herrscherhaus:</b> In „Raue Zeiten“ und „Eiserne Zeiten“ brauchst du Erben und ein Heer an der Grenze. Beides findest du in der Phase „Macht“. Ein roter Punkt zeigt dir, wo etwas schiefläuft.</p>`,[['Verstanden',render]]);
-$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 31.12., Nr. 39</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],['Neues Spiel',start]]);
+$('menu').onclick=()=>dlg(`<h2>Menü</h2>${schalter()}<p class="n">Fassung vom 31.12., Nr. 40</p>`,[['Weiterspielen',render],['Spielstände',()=>staende()],['Name und Wappen',umbenennen],[ST.n+' ('+ST.g+')',stufeAendern],['Anleitung',hilfe],['Intro ansehen',()=>{render();intro(true)}],...(letzteKrone()?[['Deine Krönung ansehen',()=>{render();kroenung(letzteKrone(),render)}]]:[]),['Neues Spiel',start]]);
 /* ---------- Intro ---------- */
 // Eigenes Titelstück in a-Moll, 4/4, 100 Schläge pro Minute: Trommeln, tiefe Streicher, Chorfläche. [MIDI-Ton, Schläge]
 const LIED=[[0,8],[57,3],[59,.5],[60,.5],[59,2],[52,2],[60,3],[62,.5],[64,.5],[62,2],[55,2],[65,2],[64,1],[60,1],[62,1.5],[60,.5],[59,2],[69,2],[67,1],[65,1],[64,1.5],[65,.5],[64,1],[59,1],[69,4],[69,5]];
@@ -1008,7 +1122,7 @@ const boot=d=>{try{G=d&&d.G||JSON.parse(localStorage.getItem(KEY))}catch(e){}
  // Ältere Spielstände: Computergegner bekommen nachträglich ein Wappen
  if(G&&G.v===1){const L=['turm','berg','eule'];G.players.forEach(p=>{if(p.bot&&!p.arms)p.arms=L.shift()||'tor'})}
  if(G&&G.v===1)setzeStufe(G.stufe);
- if(G&&G.v===1){G.players.forEach(hausInit);umziehen(G)}
+ if(G&&G.v===1){G.players.forEach(hausInit);umziehen(G);if(G.phase==='over')G.aus=1}
  if(G&&G.v===1)render();else{setup=vorgabe();G=neuesSpiel([{name:setup[0].name,zu:zusatz(setup[0]),arms:setup[0].arms,bot:false}]);Object.assign(P(),{land:4200,pop:3000,market:6,mill:5,palace:4,dome:4,army:120,weather:3});hud();karte();panel();G=Object.assign(G,{phase:'over'});start()}
  if(!(d&&d.G))intro(false)};
 const hot=window.claude&&window.claude.hot;
